@@ -1,0 +1,45 @@
+Premier League 501 ten-club data test
+Compiled 4 December 2026
+
+Club selection
+The pool is the ten clubs with the most Premier League seasons, including
+the 2026/27 season where applicable. The rankings source is
+https://www.statmuse.com/fc/ask/which-teams-have-played-the-most-seasons-in-the-premier-league
+
+Scoring scope
+From the 1992/93 season onwards, count senior competitive first-team starts
+and substitute appearances for the selected club. This includes lower
+divisions, play-offs, domestic cups, European and world club competitions
+and the Charity Shield and Community Shield. Exclude friendlies, unused
+substitutes, and reserve and youth games. The 2026/27 rows are in progress
+and reflect each source's available figures at the time of collection.
+
+Files
+club-player-totals.csv contains candidate 501 scores summed by club and
+player name key. Name keys reconcile spelling variants where supported.
+Some aliases and same-name players still need a match-level identity check.
+
+player-season-appearances.csv contains the season totals behind each score.
+Blank starts, substitute or league fields mean the split was unavailable
+in the selected source. They should be treated as unknown.
+
+club-season-audit.csv records selected archives, a separate fixture
+reference, league-only comparisons where available, and overlap against
+Soccerbase. A fixture or starter count match is a coverage check. It can
+still miss errors in name attribution or used-substitute counts. The
+secondary comparison checks whether the archive's fixture count matches
+the number of starters reported by Soccerbase. The fixture reference is
+also incomplete in some seasons, including Manchester United in 1999/00.
+The 1992/93 Arsenal squad table reconciles across all competitions. Its
+FA Cup and League Cup starter subtotals each differ by one in opposite
+directions. Liverpool uses the existing LFChistory competition totals,
+which lack a starter/substitute split in the imported data.
+
+player-cross-checks.csv records individual benchmarks against published
+totals or match records. Notes show corrections and known disagreements.
+club-summary.csv gives one exact 501 checkout using the candidate totals
+for each club. A checkout demonstrates that the candidate scores sum to
+501. Its player totals require the same checks as the rest of the dataset.
+
+Use these scores for development. Early cup coverage, unresolved aliases,
+and disagreements between sources can change which guesses land on zero.

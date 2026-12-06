@@ -1,0 +1,6 @@
+{
+  "name": "premier-league-501",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node scripts/build.mjs" }
+}

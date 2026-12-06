@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151019">
+  <meta name="description" content="Draw a club and name its players. Take their appearances off 501. Stick or finish on zero.">
+  <title>Premier League 501</title>
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="pub.css">
+  <script type="module" src="game.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap topbar">
+      <div class="wordmark"><span class="brand-target" aria-hidden="true"></span> Premier League <strong>501</strong></div>
+      <button class="quiet" id="show-rules" type="button"><span aria-hidden="true">?</span> How to play</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="fixture" aria-labelledby="club">
+      <div class="club-mark" id="club-mark" aria-hidden="true"><span>501</span></div>
+      <div class="fixture-copy">
+        <p class="label">Your club</p>
+        <h1 id="club">Drawing a club…</h1>
+        <p class="club-data" id="club-data"></p>
+      </div>
+      <button class="quiet reset" id="new-leg" type="button" disabled><span aria-hidden="true">↻</span> Draw club</button>
+    </section>
+
+    <div class="mode-picker" role="group" aria-label="Game mode">
+      <button class="quiet" id="daily-mode" type="button" aria-pressed="true">Daily leg</button>
+      <button class="quiet" id="solo-mode" type="button" aria-pressed="false">Practice</button>
+      <button class="quiet" id="versus-mode" type="button" aria-pressed="false">Two player</button>
+    </div>
+
+    <section class="daily-start" id="daily-start" aria-label="Start the Daily Leg" hidden>
+      <p>One ranked leg per day. Starting locks your club and saves your progress. Resets at midnight UK time.</p>
+      <form id="start-form">
+        <label for="nickname">Leaderboard name</label>
+        <input id="nickname" name="nickname" maxlength="24" required autocomplete="nickname">
+        <button class="throw" id="daily-start-button" type="submit">Start Daily Leg</button>
+      </form>
+      <a class="quiet" id="daily-sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to play ranked</a>
+    </section>
+
+    <div class="game">
+      <section class="console" aria-labelledby="score-label">
+        <div class="display">
+          <div class="versus-scores" id="versus-scores" aria-label="Two-player scores" hidden></div>
+          <div class="display-top">
+            <h2 class="label" id="score-label">Points remaining</h2>
+            <span class="bust-meter">
+              <span id="bust-count">0 / 2 busts</span>
+              <span class="bust-lights" aria-hidden="true"><i></i><i></i></span>
+            </span>
+          </div>
+          <div class="dartboard" aria-hidden="true"></div>
+          <div class="celebration" id="celebration" aria-hidden="true"></div>
+          <div class="digits" id="digits" aria-hidden="true"></div>
+          <output class="sr-only" id="score" aria-labelledby="score-label">501</output>
+          <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+          <div class="display-footer">
+            <p class="status" id="status" role="status">Finish on exactly zero for 50 points.</p>
+            <button class="stick" id="stick" type="button" aria-describedby="stick-hint" disabled>Stick</button>
+          </div>
+          <p class="sr-only" id="stick-hint">Stick becomes available when you have fewer than 50 points remaining.</p>
+        </div>
+
+        <form id="guess-form" class="guess-form" autocomplete="off">
+          <div class="guess-heading">
+            <label class="label" id="guess-label" for="guess">Your throw</label>
+            <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Game sound" aria-pressed="true">Sound on</button>
+          </div>
+          <div class="input-row">
+            <div class="search">
+              <div class="search-field">
+                <span class="search-icon" aria-hidden="true"></span>
+                <input id="guess" type="text" placeholder="Enter a player name" role="combobox"
+                       aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"
+                       spellcheck="false" maxlength="80" disabled>
+              </div>
+              <ul id="suggestions" role="listbox" aria-label="Matching players" hidden></ul>
+            </div>
+            <button class="throw" id="throw" type="submit" disabled>Throw</button>
+          </div>
+          <p class="form-note" id="form-note">Each appearance takes one point off your score.</p>
+        </form>
+      </section>
+
+      <section class="board" aria-labelledby="board-title">
+        <div class="chalkboard">
+          <div class="board-heading">
+            <h2 id="board-title">The blackboard</h2>
+            <span id="throws" class="throw-count">0 throws</span>
+          </div>
+          <div class="board-columns" aria-hidden="true"><span>Player</span><span>Apps</span><span>Left</span></div>
+          <div class="empty-board" id="empty-board">
+            <div class="chalk-target" aria-hidden="true"><i></i></div>
+            <p>First throw is yours.</p>
+          </div>
+          <ol class="history" id="history" aria-label="Submitted guesses"></ol>
+        </div>
+      </section>
+    </div>
+    <section class="league-table" aria-labelledby="leader-title">
+      <div class="league-heading">
+        <h2 id="leader-title">Leaderboard</h2>
+        <span>One ranked leg per day</span>
+      </div>
+      <p id="league-status" role="status">Loading scores…</p>
+      <table id="standings" hidden>
+        <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Legs</th><th scope="col">Best</th><th scope="col">Points</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <footer class="game-footer">
+      <span>Competitive first-team appearances from 1992/93</span>
+      <span>Data snapshot · <time id="snapshot-date" datetime="2026-12-02">2 Dec 2026</time></span>
+      <details class="data-note">
+        <summary>About the data</summary>
+        <p>Appearance totals are compiled from several sources. We’ve cross-checked them wherever possible, but some records may be incomplete or contain errors. Clubs marked provisional are included for testing.</p>
+      </details>
+    </footer>
+  </main>
+
+  <div class="podium-confetti" id="podium-confetti" aria-hidden="true"></div>
+
+  <dialog id="appearance-report" aria-labelledby="report-title">
+    <div class="dialog-heading">
+      <h2 id="report-title">Report this total</h2>
+      <button class="quiet" id="close-report" type="button">Close</button>
+    </div>
+    <p id="report-details"></p>
+    <form id="report-form">
+      <label for="report-note">Correction or source link (optional)</label>
+      <textarea id="report-note" maxlength="400" rows="3"></textarea>
+      <button class="quiet" id="submit-report" type="submit">Send report</button>
+      <p id="report-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="rules" aria-labelledby="rules-title">
+    <div class="dialog-heading">
+      <h2 id="rules-title">How to play</h2>
+      <form method="dialog"><button class="quiet" type="submit" aria-label="Close rules">Close</button></form>
+    </div>
+    <ol>
+      <li>Draw a club, start at 501 and name one of its players. Their competitive appearances from 1992/93 come off the score.</li>
+      <li>Starts and appearances off the bench count. You can use each player once per leg.</li>
+      <li>Overshoot and you bust. The first bust leaves your score where it was, and that player counts as used. A second bust ends the leg for 0 points.</li>
+      <li>Reach exactly zero for a bullseye and 50 points. With 1–49 left, choose <strong>Stick</strong> to bank 50 minus what’s left. With 7 left, you’d bank 43.</li>
+      <li>In two-player mode, share a device and alternate one guess at a time for the same club. A footballer guessed by either player is used up, even on a bust.</li>
+      <li>In two-player mode, the first bullseye wins. Sticking or busting twice ends your run and the other player can keep throwing. If both finish without a bullseye, the higher banked score wins. Equal scores draw.</li>
+      <li>Only the Daily Leg counts toward the leaderboard. You get one start per day and can resume it until midnight UK time. Practice and two-player games are unlimited.</li>
+    </ol>
+  </dialog>
+</body>
+</html>

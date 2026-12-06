@@ -1,0 +1,39 @@
+Premier League 501
+Research snapshot compiled 6 December 2026
+
+This batch adds ten clubs to the previous 30. Premier League seasons
+played through 2026/27 determine selection, with Premier League matches
+played breaking ties at the cutoff. Sheffield United took the last slot
+with 236 matches across six seasons.
+https://footygami.com/all-time-table
+
+The scoring window begins in 1992/93. Count a competitive senior
+first-team start or entry as a substitute, in any division or
+competition. Play-offs and the Charity Shield and Community Shield
+count. Bench appearances without taking the field are excluded.
+
+Club-season-audit.csv shows the source selection and comparison per
+season. It compares starts against separate fixtures, checks the league
+component against match lineups where those are available, and records
+disagreements between overlapping season and player sources. A matching
+starter count checks coverage. It can still miss a misattributed name,
+duplicated fixture or used-substitute error.
+
+The Derby squad archive filled four early seasons with at least partial
+coverage. Wigan Athletic Heritage supplied partial or full roster
+records for the early seasons missing from Soccerbase. Both sources are
+retained in the audit wherever they can be compared. An identical
+duplicate Jay Fulton row in the Wigan archive was counted once.
+
+Pride of Anglia gives Matt Holland 59 competitive appearances in
+1997/98, including 46 league appearances. This reconciles the Ipswich
+career total to 314. The 2013/14 Emmerson Boyce benchmark counts both
+Championship play-off games. Swansea's published Leon Britton total
+still needs a match-level reconciliation.
+
+Missing appearance rows are coverage gaps. The current season lacks a
+shared confirmed match cutoff. These files are research candidates.
+They should be reviewed before promotion to ranked scoring.
+
+Combined candidate totals for all 40 clubs are in
+../top-40-club-player-totals.csv.

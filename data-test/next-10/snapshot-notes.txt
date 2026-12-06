@@ -1,0 +1,54 @@
+Premier League 501
+Research snapshot compiled 4 December 2026
+
+Clubs were selected by Premier League seasons played through 2026/27.
+The ranking covers positions 11–20 on this measure.
+https://www.statmuse.com/fc/ask/which-teams-have-played-the-most-seasons-in-the-premier-league
+
+The scoring window starts with the 1992/93 season. A senior competitive
+appearance is a start or a substitute who took the field. The scope
+includes league matches in any division, play-offs, domestic cups,
+the Charity Shield and Community Shield, and international club cups.
+
+Read club-season-audit.csv alongside the candidate totals. A matching
+starter count measures apparent fixture coverage. Used substitutions,
+player identities and competition coding can still disagree. A season
+with no player rows has unknown appearances. A blank count or split
+also means unknown. In-progress seasons reflect each source's coverage
+at collection time and lack a common verified match cutoff.
+
+The independent checks compare Club XI's fixtures with selected source
+starts, Premier League fixture and player-match data where available,
+historical English league results, and historical club or player records.
+The audit lists URLs. A disagreement can be a missing fixture in the
+reference as well as a missing appearance in the candidate records.
+
+11v11 recovered player rows for early Leicester and Middlesbrough
+seasons absent from the initial scoring source. Some of those rows
+still fall short of the expected number of starters. Gary Kelly's
+Leeds figure applies the season cutoff and combines the Gary/Garry
+spellings of the post-1992 player. Blackburn's Alan Shearer uses
+the appearance breakdown by season and competition.
+
+Recent fixture pilot
+The pilot records two completed matches using official sources. The
+Leeds and City reports agree on who took the field. The Southampton
+report provides both team sheets and the EFL corroborates the result.
+Names are written as published in the match reports. They still need
+stable player-ID mapping before use in a scoring import.
+
+For a recurring feed, test Opta against these reports and extend the
+trial to lower divisions, domestic cups, the Shield and European ties.
+Confirm completed-fixture lineups, substitutions and commercial usage
+rights for every required competition. A second trial candidate is
+Sportmonks for modern coverage.
+https://www.statsperform.com/products/opta-data-feeds/
+https://www.sportmonks.com/blogs/how-to-check-football-data-coverage/
+
+Store completed match records by provider fixture, club and player IDs.
+Require 11 starters per side and credit only players who come on. Keep
+incomplete or conflicting reports out of published totals. Apply feed
+corrections by replacing the existing match record, then regenerate a
+dated snapshot. Start applying the new feed only after reconciling the
+historical feed's last included match to avoid counting fixtures twice.
+The pilot records remain separate from the historical scoring totals.

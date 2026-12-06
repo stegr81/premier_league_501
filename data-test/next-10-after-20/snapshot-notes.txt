@@ -1,0 +1,38 @@
+Premier League 501
+Research snapshot compiled 4 December 2026
+
+The original 20-club data is joined to this batch in
+../top-30-club-player-totals.csv. Clubs were selected by Premier League
+seasons played through 2026/27. Matches played break the eight-season
+tie at the cutoff. Sheffield Wednesday and Wimbledon have 316 each.
+https://footygami.com/clubs
+https://footygami.com/all-time-table
+
+The scoring period starts in 1992/93. Count a senior competitive
+appearance for a start or a substitution onto the pitch, including
+league games in any division, play-offs, domestic and international
+club cups, and the Charity Shield and Community Shield.
+
+The historical Wimbledon FC is included from 1992/93 through 2003/04.
+AFC Wimbledon and post-renaming Milton Keynes Dons records are excluded.
+Some historical results archives switch to AFC Wimbledon in 2002, so
+the switch was checked before using the archive for fixture coverage.
+https://en.wikipedia.org/wiki/List_of_Wimbledon_F.C._seasons
+
+club-season-audit.csv records the sources and cross-check for each
+eligible club-season. Fixture counts, starting-player totals and
+named player totals verify different aspects of coverage. Season
+totals from open seasons, missing rows and source disagreements
+remain provisional. The active season has no common verified cutoff.
+
+The City Ground confirmed 561 starts for Forest in 1992/93. The Wolves
+season table reconstructed the missing starts and used substitutes
+from 1993/94. The Wolves player archive also fixed Conor Coady's
+2020/21 total and brought his candidate career total to 317. Wimbledon
+uses 11v11 squad tables, which are partial where the audit flags
+missing starter slots. The player benchmarks show the remaining
+disagreements with other published totals.
+
+The recent-match trial is in ../next-10/recent-fixture-pilot.csv.
+It remains separate from these historical aggregates so fixtures
+already included by the aggregate sources cannot be counted again.

@@ -1,0 +1,17 @@
+club,player,snapshot_appearances,reference_appearances,difference,result,reference_url,notes
+Arsenal,Thierry Henry,377,377,0,matches,https://www.arsenal.com/sites/default/files/documents/Leeds%20United%20digital%20edition.pdf#page=12,Restored a missing 1999/00 appearance from the season squad table.
+Aston Villa,Jack Grealish,213,213,0,matches,https://www.mancity.com/news/mens/manchester-city-sign-jack-grealish-63763786,Includes Championship seasons.
+Chelsea,Frank Lampard,648,648,0,matches,https://www.chelseafc.com/en/news/article/chelseas-team-of-120-midfielder-frank-lampard,
+Everton,Leighton Baines,420,420,0,matches,https://www.premierleague.com/en/news/4664006/baines-inducted-as-an-everton-giant,
+Liverpool,Sadio Mané,269,269,0,matches,https://www.liverpoolfc.com/news/liverpools-greatest-no19-sadio-mane,
+Liverpool,Daniel Agger,232,232,0,matches,https://www.liverpoolfc.com/info/daniel-agger,
+Manchester City,Sergio Agüero,390,390,0,matches,https://www.mancity.com/meta/media/f23hdo4c/2021-mancity-annual-report.pdf#page=13,
+Manchester City,Shaun Goater,212,212,0,matches_with_source_disagreement,https://www.mancity.com/news/mens/all-players-100-goals-manchester-city-63861643,Includes lower divisions and play-offs. A club magazine gives 211. StatCity lists 212 dated appearances.
+Manchester United,Wayne Rooney,559,559,0,matches,https://www.manutd.com/en/news/marcus-rashford-equals-eric-cantona-man-utd-goals-tally,
+Newcastle United,Malcolm Allen,13,13,0,matches,https://www.toon1892.com/detail_player.php?id=16 | https://nufc-history.co.uk/profiles/1990s/Malcolm-Allen.html,12 starts plus one substitute appearance.
+Newcastle United,Alan Shearer,405,405,0,matches,https://www.newcastleunited.com/en/hall-of-fame/alan-shearer,
+Newcastle United,Shola Ameobi,397,397,0,matches,https://www.newcastleunited.com/en/hall-of-fame/shola-ameobi | https://www.11v11.com/players/shola-ameobi-7139/,Reconciled eight 2007/08 appearances listed as Ameobi F. Includes Championship and Intertoto Cup.
+Tottenham Hotspur,Harry Kane,435,435,0,matches,https://www.tottenhamhotspur.com/the-club/history/legends/harry-kane,
+Tottenham Hotspur,Kevin Dearden,1,1,0,matches,https://fbref.com/en/players/ed124c2d/matchlogs/1992-1993/Kevin-Dearden-Match-Logs | https://www.soccerbase.com/players/player.sd?player_id=1986&season_id=122,In-scope substitute appearance at Nottingham Forest on 12 April 1993.
+West Ham United,Mark Noble,550,550,0,matches,https://www.whufc.com/en/teams/mens-team/mark-noble,
+West Ham United,Kevin Nolan,157,157,0,matches,https://www.whufc.com/en/news/ten-years-after-joining-west-ham-united-kevin-nolan-how-and-why-he,Includes Championship appearances.
