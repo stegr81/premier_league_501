@@ -1,0 +1,54 @@
+Premier League 501 research snapshot, compiled 8 December 2026
+
+The final batch covers Barnsley, Blackpool, Bradford City, Brentford,
+Cardiff City, Huddersfield Town, Hull City, Luton Town, Oldham Athletic,
+Reading and Swindon Town. The combined roster matches the 51 club names
+in both the Footygami all-time table and the Premier League match dataset.
+https://footygami.com/all-time-table
+https://github.com/ethankaufman/PL-History-Dashboard
+
+The cutoff is the start of 1992/93. The totals count starts and used
+substitutes in competitive senior first-team matches across all divisions.
+Expunged fixtures in the Hatters Heritage tables are excluded. The ongoing
+2026/27 season has different latest match dates across the sources.
+
+Soccerbase squad tables supply most rows. ClubXI and engsoccerdata provide
+fixture counts. Wolves Complete History, TigerBase, TownEnders and Hatters
+Heritage supply specialist records. The Premier League match dataset was
+also used to compare player-season league appearances across all 51 clubs
+through 2025/26. This check is for league games only. Name variants, missing
+league splits and incomplete reference lineups can contribute to differences.
+When two files derive from the same archive, the player benchmark records it.
+
+TigerBase supplied the first five Hull seasons. Its league roster counts
+and team sheets account for 34 competitive cup fixtures from 1992/93 to
+1996/97. TownEnders supplied every Swindon season. Hatters Heritage supplied
+Luton's historical season tables and a player register for resolving
+initials. A separate archive profile confirms Pelly Ruddock Mpanzu's 412.
+https://tigerbase.hullcity.com/
+https://townenders.com/reference.php?reference=about
+https://hattersheritage.co.uk/players/pelly-ruddock-mpanzu-p1210
+
+The match dataset replaced partial Soccerbase league records for Oldham in
+1992/93 and 1993/94, supplying starts and used substitutes from 84 games.
+Cup appearances from those seasons are still open. The early Cardiff audit
+also records Welsh Cup coverage gaps and European Cup Winners' Cup fixtures
+omitted by the general fixture archive.
+
+The combined snapshot repairs Wolves' 1994/95 and 1995/96 tables. The
+corrected starts reconcile against 61 and 56 competitive fixtures. It also
+combines Nathan Asiimwe's duplicate Soccerbase identities using the matching
+name and birth date, and uses birth years to distinguish the two Sheffield
+United players named Jake Wright. The earlier dated research files remain
+available as source snapshots.
+https://wolvescompletehistory.co.uk/appearances-scorers-1994-95/
+https://wolvescompletehistory.co.uk/appearances-scorers-1995-96/
+https://www.soccerbase.com/players/player.sd?player_id=170220
+https://www.soccerbase.com/players/player.sd?player_id=177287
+https://www.soccerbase.com/players/player.sd?player_id=35032
+https://www.soccerbase.com/players/player.sd?player_id=95388
+
+A matching fixture count is a coverage check. It does not on its own
+verify each player, used substitute or competition. See the club-season
+audit for missing seasons and the player benchmarks for open discrepancies.
+The current release is suitable for unranked testing.

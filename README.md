@@ -8,4 +8,6 @@ The app source lives in `preview/`. Run `npm --prefix preview run build` to bund
 
 ## Appearance data
 
-The [40-club snapshot](data-test/top-40-club-player-totals.csv) is a research dataset, separate from the roster bundled in the app. It counts senior competitive starts and used substitute appearances from 1992/93 onwards, including play-offs and the Charity Shield and Community Shield. The [latest batch audit](data-test/next-10-after-30/club-season-audit.csv) records gaps and disagreements between sources. Totals with unresolved coverage remain provisional.
+The [51-club snapshot](data-test/all-51-club-player-totals.csv) counts senior competitive starts and used substitute appearances from 1992/93 onwards, including play-offs and the Charity Shield and Community Shield. The [club list](data-test/all-51-clubs.csv), [league-lineup checks](data-test/premier-league-lineup-checks.csv) and [latest batch audit](data-test/final-11/club-season-audit.csv) show the coverage and outstanding differences.
+
+Solo practice and two-player games can draw all 51 clubs. The new rosters are provisional and the ranked Daily Leg continues to use its reviewed pool. To regenerate the bundled practice rosters after reviewing a snapshot, run `python3 preview/scripts/update-practice-rosters.py YYYY-MM-DD` before building.

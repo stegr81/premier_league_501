@@ -1,7 +1,12 @@
-const clubs = new Map(clubData.map(club => [club.id, {
-  ...club,
-  appearances: new Map(club.players),
-}]));
+function indexClubs(roster) {
+  return new Map(roster.map(club => [club.id, {
+    ...club,
+    appearances: new Map(club.players),
+  }]));
+}
+
+const originalClubs = indexClubs(clubData);
+const practiceClubs = indexClubs(practiceClubData);
 const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
 });
@@ -16,9 +21,14 @@ function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
+function clubForLeg(row, state) {
+  const roster = state.snapshotId === practiceSnapshot ? practiceClubs : originalClubs;
+  return roster.get(row.club_id);
+}
+
 function view(row, challenge, includeRoster = true) {
-  const club = challenge ? JSON.parse(challenge.club_json) : clubs.get(row.club_id);
   const state = JSON.parse(row.state);
+  const club = challenge ? JSON.parse(challenge.club_json) : clubForLeg(row, state);
   const snapshot = {
     id: row.id,
     version: row.version,
@@ -41,7 +51,7 @@ async function start(db, user, day, challenge, nickname = "Player") {
   const previous = await latest(db, user, day);
   if (day && previous) return previous;
 
-  const pool = clubData.filter(club => club.id !== previous?.club_id);
+  const pool = practiceClubData.filter(club => club.id !== previous?.club_id);
   const draw = new Uint32Array(1);
   crypto.getRandomValues(draw);
   const club = challenge ? JSON.parse(challenge.club_json) : pool[draw[0] % pool.length];
@@ -49,13 +59,14 @@ async function start(db, user, day, challenge, nickname = "Player") {
   await db.prepare(
     "INSERT INTO leg (id, user_id, display_name, club_id, day_key, created_at, state) " +
     "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, day_key) DO NOTHING"
-  ).bind(id, user.id, nickname, club.id, day, Date.now(), JSON.stringify({ ...newLeg(), snapshotId: betaSnapshot })).run();
+  ).bind(id, user.id, nickname, club.id, day, Date.now(),
+    JSON.stringify({ ...newLeg(), snapshotId: challenge?.snapshot_id ?? practiceSnapshot })).run();
   return day ? latest(db, user, day) : db.prepare("SELECT * FROM leg WHERE id = ?").bind(id).first();
 }
 
 async function startVersus(db, user) {
   const previous = await latest(db, user, versusKey);
-  const pool = clubData.filter(club => club.id !== previous?.club_id);
+  const pool = practiceClubData.filter(club => club.id !== previous?.club_id);
   const club = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];
   return db.prepare(
     "INSERT INTO leg (id, user_id, display_name, club_id, day_key, created_at, state) " +
@@ -63,7 +74,7 @@ async function startVersus(db, user) {
     "id = excluded.id, club_id = excluded.club_id, created_at = excluded.created_at, " +
     "state = excluded.state, version = 0 RETURNING *"
   ).bind(crypto.randomUUID(), user.id, "Player", club.id, versusKey, Date.now(),
-    JSON.stringify({ ...newVersus(), snapshotId: betaSnapshot })).first();
+    JSON.stringify({ ...newVersus(), snapshotId: practiceSnapshot })).first();
 }
 
 async function play(db, user, day, id, action, submission) {
@@ -75,7 +86,7 @@ async function play(db, user, day, id, action, submission) {
   if (!Number.isInteger(submission.version)) return json({ error: "Invalid throw." }, 400);
   if (submission.version !== row.version) return json(view(row, challenge, false), 409);
   const leg = JSON.parse(row.state);
-  const club = clubs.get(row.club_id);
+  const club = clubForLeg(row, leg);
   const appearances = challenge ? JSON.parse(challenge.club_json).players.find(([name]) => name === submission.player)?.[1] :
     club.appearances.get(submission.player);
   const player = appearances === undefined ? null : { name: submission.player, appearances };

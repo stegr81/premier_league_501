@@ -28,6 +28,7 @@ function collect(directory, prefix = "") {
 const source = [
   "const assets = " + JSON.stringify(collect("web")) + ";",
   readFileSync("server/club-data.mjs", "utf8"),
+  readFileSync("server/practice-club-data.mjs", "utf8"),
   readFileSync("web/leg.mjs", "utf8").replace(/^export /gm, ""),
   readFileSync("server/beta.mjs", "utf8"),
   readFileSync("server/worker.mjs", "utf8"),
