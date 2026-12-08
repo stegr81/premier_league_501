@@ -1,58 +1,106 @@
-"""Bundle a reviewed appearance snapshot for solo practice and two-player games."""
+"""Bundle the current Premier League game set from the reviewed snapshot files."""
 
 import csv
 import json
 import re
-import sys
+import unicodedata
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
 
-def main(snapshot: str) -> None:
-    if date.fromisoformat(snapshot).isoformat() != snapshot:
-        raise ValueError("Use a YYYY-MM-DD snapshot date")
+def name_group(name: str) -> str:
+    letters = unicodedata.normalize("NFD", name.lower())
+    words = "".join(
+        letter if letter.isalnum() else " " for letter in letters
+        if not unicodedata.category(letter).startswith("M") and letter not in "’'"
+    )
+    return " ".join(words.split())
 
+
+def display_roster(rows: list[dict[str, str]], history: dict, current_season: str) -> dict[str, int]:
+    groups = defaultdict(list)
+    for row in rows:
+        groups[name_group(row["player"])].append(row)
+    roster = {}
+    for group in groups.values():
+        labels = set()
+        for row in group:
+            name = row["player"]
+            if len(group) > 1:
+                stored = history.get((row["club"], row["name_key"]), {})
+                first = row.get("first_observed_season") or stored.get("first_observed_season")
+                last = row.get("last_observed_season") or stored.get("last_observed_season")
+                if int(row["season_starts"]) + int(row["season_used_substitutes"]):
+                    first = first or current_season
+                    last = current_season
+                if not all(re.fullmatch(r"\d{4}/\d{2}", value or "") for value in (first, last)):
+                    raise ValueError(f"Missing playing seasons for {row['club']}: {row['name_key']}")
+                seasons = first if first == last else f"{first}–{last}"
+                name += f" ({seasons})"
+                if row.get("birth_year"):
+                    if not re.fullmatch(r"\d{4}", row["birth_year"]):
+                        raise ValueError(f"Invalid birth year for {row['club']}: {row['name_key']}")
+                    name += f" (b. {row['birth_year']})"
+            label = name_group(name)
+            if label in labels or name in roster:
+                raise ValueError(f"Duplicate player and years for {row['club']}: {name}")
+            labels.add(label)
+            roster[name] = int(row["appearances"])
+    return roster
+
+
+def main() -> None:
     preview = Path(__file__).resolve().parents[1]
-    data = preview.parent / "data-test"
-    unresolved_names = set()
-    with (data / "final-11/player-season-appearances.csv").open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            if row["source_player_ids"].startswith("heritage-column-"):
-                unresolved_names.add((row["club"], row["name_key"]))
+    data = preview.parent / "data-test/current-20"
+    with (data / "snapshot.csv").open(encoding="utf-8", newline="") as file:
+        (metadata,) = csv.DictReader(file)
+    snapshot = date.fromisoformat(metadata["compiled"])
+    league_through = date.fromisoformat(metadata["league_matches_through"])
+    if league_through > snapshot:
+        raise ValueError("League coverage cannot extend beyond the snapshot date")
 
     players = defaultdict(dict)
-    with (data / "all-51-club-player-totals.csv").open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            club, name = row["club"], row["player"]
-            if (club, row["name_key"]) in unresolved_names:
-                continue
-            count = int(row["appearances_candidate"])
-            if not name or count <= 0 or name in players[club]:
+    with (data.parent / "all-51-club-player-totals.csv").open(encoding="utf-8", newline="") as file:
+        history = {(row["club"], row["name_key"]): row for row in csv.DictReader(file)}
+    with (data / "game-set.csv").open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        year, suffix = next(re.fullmatch(r"appearances_before_(\d{4})_(\d{2})", field).groups()
+                            for field in reader.fieldnames if field.startswith("appearances_before_"))
+        for row in reader:
+            club, name, identity = row["club"], row["player"], row["name_key"]
+            count = int(row["appearances"])
+            if not name or not identity or count <= 0 or identity in players[club]:
                 raise ValueError(f"Invalid appearance row for {club}: {name}")
-            players[club][name] = count
+            players[club][identity] = row
 
-    if len(players) != 51 or "Liverpool" not in players:
-        raise ValueError("Expected 51 Premier League clubs, including Liverpool")
+    if len(players) != 20 or "Liverpool" not in players:
+        raise ValueError("Expected the current 20 Premier League clubs, including Liverpool")
+    if sum(map(len, players.values())) != int(metadata["player_totals"]):
+        raise ValueError("The snapshot's player count does not match the roster")
 
-    existing_ids = {"Luton Town": "luton", "Newcastle United": "newcastle", "Oldham Athletic": "oldham"}
+    existing_ids = {"Newcastle United": "newcastle"}
     clubs = []
     for name, roster in sorted(players.items()):
-        if name == "Liverpool":
-            continue
         slug = existing_ids.get(name, re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"))
         words = [word for word in name.split() if word != "&"]
         mark = "".join(word[0] for word in words) if len(words) >= 3 else words[0][:3]
-        clubs.append({"id": slug, "name": name, "mark": mark.upper(), "provisional": True, "players": list(roster.items())})
+        if name == "Liverpool":
+            mark = "LFC"
+        clubs.append({
+            "id": slug, "name": name, "mark": mark.upper(),
+            "provisional": name != "Liverpool",
+            "players": list(display_roster(list(roster.values()), history, f"{year}/{suffix}").items()),
+        })
 
     if len({club["id"] for club in clubs}) != len(clubs):
         raise ValueError("Duplicate club ID in the practice pool")
 
     lines = [
         "// Generated by scripts/update-practice-rosters.py.",
-        f"const practiceSnapshot = {json.dumps(snapshot)};",
+        f"const practiceSnapshot = {json.dumps(snapshot.isoformat())};",
+        f"const practiceLeagueThrough = {json.dumps(league_through.isoformat())};",
         "const practiceClubData = [",
-        '  clubData.find(club => club.id === "liverpool"),',
     ]
     lines.extend("  " + json.dumps(club, ensure_ascii=False, separators=(",", ":")) + "," for club in clubs)
     lines.append("];")
@@ -60,4 +108,4 @@ def main(snapshot: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()

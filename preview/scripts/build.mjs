@@ -25,13 +25,18 @@ function collect(directory, prefix = "") {
   return assets;
 }
 
+const cloudflare = process.argv.includes("--cloudflare");
+const outputDirectory = cloudflare ? "dist/cloudflare" : "dist/server";
 const source = [
+  "const sitesIdentity = " + !cloudflare + ";",
   "const assets = " + JSON.stringify(collect("web")) + ";",
   readFileSync("server/club-data.mjs", "utf8"),
   readFileSync("server/practice-club-data.mjs", "utf8"),
   readFileSync("web/leg.mjs", "utf8").replace(/^export /gm, ""),
   readFileSync("server/beta.mjs", "utf8"),
+  readFileSync("server/google-auth.mjs", "utf8"),
+  readFileSync("server/challenges.mjs", "utf8"),
   readFileSync("server/worker.mjs", "utf8"),
 ].join("\n");
-mkdirSync("dist/server", { recursive: true });
-writeFileSync("dist/server/index.js", source);
+mkdirSync(outputDirectory, { recursive: true });
+writeFileSync(join(outputDirectory, "index.js"), source);

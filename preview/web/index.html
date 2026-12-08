@@ -31,17 +31,37 @@
     <div class="mode-picker" role="group" aria-label="Game mode">
       <button class="quiet" id="daily-mode" type="button" aria-pressed="true">Daily leg</button>
       <button class="quiet" id="solo-mode" type="button" aria-pressed="false">Practice</button>
+      <button class="quiet" id="quick-mode" type="button" aria-pressed="false">Quick 301</button>
       <button class="quiet" id="versus-mode" type="button" aria-pressed="false">Two player</button>
     </div>
 
-    <section class="daily-start" id="daily-start" aria-label="Start the Daily Leg" hidden>
-      <p>One ranked leg per day. Starting locks your club and saves your progress. Resets at midnight UK time.</p>
-      <form id="start-form">
+    <section class="daily-start" id="daily-start" aria-labelledby="daily-entry-title" hidden>
+      <h1 id="daily-entry-title">Daily Leg</h1>
+      <p>Start at 501. Each player’s appearances for your club come off the score. Finish on zero for 50 points.</p>
+      <p id="daily-start-status" role="status"></p>
+      <form id="start-form" hidden>
         <label for="nickname">Leaderboard name</label>
         <input id="nickname" name="nickname" maxlength="24" required autocomplete="nickname">
         <button class="throw" id="daily-start-button" type="submit">Start Daily Leg</button>
       </form>
-      <a class="quiet" id="daily-sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to play ranked</a>
+      <div class="daily-entry-actions">
+        <button class="throw" id="entry-practice" type="button" disabled>Play Practice</button>
+        <a class="quiet" id="daily-sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a>
+        <a class="quiet" id="daily-google-sign-in" href="/api/auth/google/start" target="_top" hidden>Sign in with Google</a>
+      </div>
+      <p class="daily-entry-note" id="daily-entry-note">Practice is free to play without signing in. The ranked leg resets at midnight UK time.</p>
+      <p class="daily-entry-note" id="google-privacy" hidden>Google sign-in uses your account ID to save ranked scores. Your leaderboard name is the one you enter here.</p>
+    </section>
+
+    <div id="google-ranked-account" hidden>
+      <button class="quiet" id="google-sign-out" type="button">Sign out of Google for ranked play</button>
+      <p id="google-sign-out-status" role="status"></p>
+    </div>
+
+    <section class="daily-start" id="friend-challenge" aria-label="Friend challenge" hidden>
+      <p id="friend-status" role="status"></p>
+      <button class="quiet" id="accept-challenge" type="button" hidden>Accept challenge</button>
+      <button class="quiet" id="refresh-challenge" type="button" hidden>Check result</button>
     </section>
 
     <div class="game">
@@ -78,13 +98,18 @@
                 <span class="search-icon" aria-hidden="true"></span>
                 <input id="guess" type="text" placeholder="Enter a player name" role="combobox"
                        aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"
-                       spellcheck="false" maxlength="80" disabled>
+                       spellcheck="false" enterkeyhint="go" maxlength="80" disabled>
               </div>
               <ul id="suggestions" role="listbox" aria-label="Matching players" hidden></ul>
             </div>
             <button class="throw" id="throw" type="submit" disabled>Throw</button>
           </div>
           <p class="form-note" id="form-note">Each appearance takes one point off your score.</p>
+          <div class="result-actions" id="result-actions" hidden>
+            <button class="quiet" id="share-score" type="button">Share scorecard</button>
+            <button class="quiet" id="invite-friend" type="button" hidden>Challenge a friend</button>
+            <button class="quiet" id="example-checkout" type="button">Example checkout</button>
+          </div>
         </form>
       </section>
 
@@ -116,15 +141,45 @@
     </section>
     <footer class="game-footer">
       <span>Competitive first-team appearances from 1992/93</span>
-      <span>Data snapshot · <time id="snapshot-date" datetime="2026-12-02">2 Dec 2026</time></span>
+      <span id="data-snapshot" hidden>Data snapshot · <time id="snapshot-date"></time></span>
+      <span id="leg-snapshot" hidden>This leg uses the <time id="leg-snapshot-date"></time> snapshot</span>
+      <a class="quiet" id="beer-tip" target="_blank" rel="noopener noreferrer" hidden>Buy us a beer</a>
       <details class="data-note">
         <summary>About the data</summary>
-        <p>Appearance totals are compiled from several sources. We’ve cross-checked them wherever possible, but some records may be incomplete or contain errors. Clubs marked provisional are included for testing.</p>
+        <p>Solo practice and two-player draws use the 20 clubs in this season’s Premier League. A player’s competitive first-team appearances for the club count from 1992/93, including lower divisions and cups.</p>
+        <p id="league-coverage" hidden>Premier League results are included through <time id="league-coverage-date"></time>.</p>
+        <p>We cross-check appearance totals across several sources. Some historical seasons are incomplete, so players may be missing and totals may be lower than club records. Other errors can occur. You can report a suspected error from the blackboard.</p>
       </details>
     </footer>
   </main>
 
   <div class="podium-confetti" id="podium-confetti" aria-hidden="true"></div>
+
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-heading">
+      <h2 id="share-title">Share scorecard</h2>
+      <form method="dialog"><button class="quiet" type="submit">Close</button></form>
+    </div>
+    <textarea id="share-text" aria-labelledby="share-title" readonly rows="5"></textarea>
+    <div class="result-actions">
+      <button class="quiet" id="copy-share" type="button">Copy</button>
+      <button class="quiet" id="send-share" type="button" hidden>Share</button>
+      <a class="quiet" id="open-invite" target="_blank" rel="noopener" hidden>Open challenge</a>
+    </div>
+    <p id="share-status" role="status"></p>
+  </dialog>
+
+  <dialog id="checkout-dialog" aria-labelledby="checkout-title">
+    <div class="dialog-heading">
+      <h2 id="checkout-title">Example checkout</h2>
+      <form method="dialog"><button class="quiet" type="submit">Close</button></form>
+    </div>
+    <label id="checkout-seat-label" hidden>Show for
+      <select id="checkout-seat"><option value="0">Player 1</option><option value="1">Player 2</option></select>
+    </label>
+    <p id="checkout-status" role="status"></p>
+    <ol id="checkout-players"></ol>
+  </dialog>
 
   <dialog id="appearance-report" aria-labelledby="report-title">
     <div class="dialog-heading">
@@ -146,13 +201,14 @@
       <form method="dialog"><button class="quiet" type="submit" aria-label="Close rules">Close</button></form>
     </div>
     <ol>
-      <li>Draw a club, start at 501 and name one of its players. Their competitive appearances from 1992/93 come off the score.</li>
+      <li>Draw a club and name one of its players. Their competitive appearances from 1992/93 come off your starting score of 501 or 301.</li>
       <li>Starts and appearances off the bench count. You can use each player once per leg.</li>
       <li>Overshoot and you bust. The first bust leaves your score where it was, and that player counts as used. A second bust ends the leg for 0 points.</li>
       <li>Reach exactly zero for a bullseye and 50 points. With 1–49 left, choose <strong>Stick</strong> to bank 50 minus what’s left. With 7 left, you’d bank 43.</li>
       <li>In two-player mode, share a device and alternate one guess at a time for the same club. A footballer guessed by either player is used up, even on a bust.</li>
       <li>In two-player mode, the first bullseye wins. Sticking or busting twice ends your run and the other player can keep throwing. If both finish without a bullseye, the higher banked score wins. Equal scores draw.</li>
-      <li>Only the Daily Leg counts toward the leaderboard. You get one start per day and can resume it until midnight UK time. Practice and two-player games are unlimited.</li>
+      <li>Only the Daily Leg counts toward the leaderboard. You get one start per day and can resume it until midnight UK time. Practice, Quick 301 and two-player games are unlimited.</li>
+      <li>Finish Practice or Quick 301 to challenge a friend to the same club and data. On the challenge link, scores appear once both players finish.</li>
     </ol>
   </dialog>
 </body>

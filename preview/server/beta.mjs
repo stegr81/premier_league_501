@@ -32,11 +32,26 @@ async function limitRequest(db, request, account, user) {
   return !user || withinRate(db, "player:" + user.id, 60);
 }
 
-function sessionView(user, account, day) {
-  const headers = user ? {} : {
+function beerTipLink(value) {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function sessionView(needsGuest, rankedProvider, env, day) {
+  const headers = needsGuest ? {
     "Set-Cookie": guestCookie + "=" + crypto.randomUUID() + "; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax",
-  };
-  return json({ rankedEligible: Boolean(account), day }, 200, headers);
+  } : {};
+  return json({
+    rankedEligible: Boolean(rankedProvider), rankedProvider, day,
+    chatgptAvailable: sitesIdentity, googleAvailable: googleConfigured(env),
+    beerTipUrl: beerTipLink(env.BEER_TIP_URL),
+    snapshot: practiceSnapshot, leagueThrough: practiceLeagueThrough,
+  }, 200, headers);
 }
 
 function loadDaily(db, day) {
@@ -46,13 +61,13 @@ function loadDaily(db, day) {
 async function dailyChallenge(db, day) {
   const existing = await loadDaily(db, day);
   if (existing) return existing;
-  const pool = clubData.filter(club => !club.provisional);
+  const pool = practiceClubData.filter(club => !club.provisional);
   const days = Date.parse(day.slice(dailyPrefix.length)) / 86400000;
   const club = pool[days % pool.length];
   const inserted = await db.prepare(
     "INSERT INTO daily_challenge (day_key, snapshot_id, club_json) VALUES (?, ?, ?) " +
     "ON CONFLICT (day_key) DO NOTHING RETURNING *"
-  ).bind(day, betaSnapshot, JSON.stringify(club)).first();
+  ).bind(day, practiceSnapshot, JSON.stringify(club)).first();
   return inserted ?? loadDaily(db, day);
 }
 

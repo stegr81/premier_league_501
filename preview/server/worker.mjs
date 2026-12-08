@@ -11,6 +11,7 @@ const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
 });
 const versusKey = "versus";
+const quickKey = "quick";
 
 function londonDay(date = new Date()) {
   const parts = Object.fromEntries(dayFormatter.formatToParts(date).map(part => [part.type, part.value]));
@@ -22,8 +23,21 @@ function json(data, status = 200, headers = {}) {
 }
 
 function clubForLeg(row, state) {
-  const roster = state.snapshotId === practiceSnapshot ? practiceClubs : originalClubs;
-  return roster.get(row.club_id);
+  if (state.snapshotId === practiceSnapshot) return practiceClubs.get(row.club_id);
+  if (!state.snapshotId || state.snapshotId === betaSnapshot) return originalClubs.get(row.club_id);
+}
+
+async function saveUnrankedRoster(db, club) {
+  await db.prepare(
+    "INSERT INTO unranked_roster (club_id, snapshot_id, club_json) VALUES (?, ?, ?) " +
+    "ON CONFLICT (club_id, snapshot_id) DO NOTHING"
+  ).bind(club.id, practiceSnapshot, JSON.stringify(club)).run();
+}
+
+async function savedUnrankedRoster(db, row, state) {
+  if (clubForLeg(row, state)) return null;
+  return db.prepare("SELECT * FROM unranked_roster WHERE club_id = ? AND snapshot_id = ?")
+    .bind(row.club_id, state.snapshotId).first();
 }
 
 function view(row, challenge, includeRoster = true) {
@@ -33,7 +47,8 @@ function view(row, challenge, includeRoster = true) {
     id: row.id,
     version: row.version,
     ...(row.day_key === versusKey ? { match: state } : { leg: state }),
-    daily: Boolean(challenge),
+    daily: Boolean(row.day_key?.startsWith(dailyPrefix)),
+    startingScore: challenge?.starting_score ?? (row.day_key === quickKey ? quickStartingScore : startingScore),
     snapshot: challenge?.snapshot_id ?? state.snapshotId ?? betaSnapshot,
     club: { id: club.id, name: club.name, mark: club.mark, provisional: club.provisional },
   };
@@ -55,39 +70,46 @@ async function start(db, user, day, challenge, nickname = "Player") {
   const draw = new Uint32Array(1);
   crypto.getRandomValues(draw);
   const club = challenge ? JSON.parse(challenge.club_json) : pool[draw[0] % pool.length];
+  if (!challenge) await saveUnrankedRoster(db, club);
   const id = crypto.randomUUID();
   await db.prepare(
     "INSERT INTO leg (id, user_id, display_name, club_id, day_key, created_at, state) " +
     "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, day_key) DO NOTHING"
   ).bind(id, user.id, nickname, club.id, day, Date.now(),
-    JSON.stringify({ ...newLeg(), snapshotId: challenge?.snapshot_id ?? practiceSnapshot })).run();
+    JSON.stringify({ ...newLeg(challenge?.starting_score), snapshotId: challenge?.snapshot_id ?? practiceSnapshot })).run();
   return day ? latest(db, user, day) : db.prepare("SELECT * FROM leg WHERE id = ?").bind(id).first();
 }
 
-async function startVersus(db, user) {
-  const previous = await latest(db, user, versusKey);
+async function startUnranked(db, user, key) {
+  const previous = await latest(db, user, key);
   const pool = practiceClubData.filter(club => club.id !== previous?.club_id);
   const club = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];
+  await saveUnrankedRoster(db, club);
+  const state = key === versusKey ? newVersus() : newLeg(quickStartingScore);
   return db.prepare(
     "INSERT INTO leg (id, user_id, display_name, club_id, day_key, created_at, state) " +
     "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, day_key) DO UPDATE SET " +
     "id = excluded.id, club_id = excluded.club_id, created_at = excluded.created_at, " +
     "state = excluded.state, version = 0 RETURNING *"
-  ).bind(crypto.randomUUID(), user.id, "Player", club.id, versusKey, Date.now(),
-    JSON.stringify({ ...newVersus(), snapshotId: practiceSnapshot })).first();
+  ).bind(crypto.randomUUID(), user.id, "Player", club.id, key, Date.now(),
+    JSON.stringify({ ...state, snapshotId: practiceSnapshot })).first();
 }
 
-async function play(db, user, day, id, action, submission) {
+async function play(db, user, day, id, action, submission, pinned = null) {
   const versus = day === versusKey;
   const row = await db.prepare("SELECT * FROM leg WHERE id = ? AND user_id = ? AND day_key IS ?")
     .bind(id, user.id, day).first();
-  if (!row) return json({ error: "This leg is no longer available. Open the current leg to continue." }, 404);
-  const challenge = day?.startsWith(dailyPrefix) ? await loadDaily(db, day) : null;
+  if (!row || !practiceClubs.has(row.club_id)) {
+    return json({ error: "This leg is no longer available. Draw a new club to continue." }, 404);
+  }
+  const leg = JSON.parse(row.state);
+  const challenge = pinned ?? (day?.startsWith(dailyPrefix) ? await loadDaily(db, day) : await savedUnrankedRoster(db, row, leg));
+  const club = challenge ? JSON.parse(challenge.club_json) : clubForLeg(row, leg);
+  if (!club) return json({ error: "This leg's club data is no longer available. Draw a new club." }, 404);
+  if (action === "checkout") return exampleCheckout(row, challenge, submission.seat);
   if (!Number.isInteger(submission.version)) return json({ error: "Invalid throw." }, 400);
   if (submission.version !== row.version) return json(view(row, challenge, false), 409);
-  const leg = JSON.parse(row.state);
-  const club = clubForLeg(row, leg);
-  const appearances = challenge ? JSON.parse(challenge.club_json).players.find(([name]) => name === submission.player)?.[1] :
+  const appearances = challenge ? club.players.find(([name]) => name === submission.player)?.[1] :
     club.appearances.get(submission.player);
   const player = appearances === undefined ? null : { name: submission.player, appearances };
   const next = versus ? recordVersusMove(leg, action, player, club.players.length) :
@@ -97,11 +119,20 @@ async function play(db, user, day, id, action, submission) {
     "UPDATE leg SET state = ?, version = version + 1, points = ?, finished_at = ? " +
     "WHERE id = ? AND version = ? RETURNING *"
   ).bind(JSON.stringify({ ...next, snapshotId: challenge?.snapshot_id ?? leg.snapshotId ?? betaSnapshot }),
-    challenge ? next.points : null, challenge && next.outcome ? Date.now() : null, id, row.version).first();
+    day?.startsWith(dailyPrefix) ? next.points : null, day?.startsWith(dailyPrefix) && next.outcome ? Date.now() : null,
+    id, row.version).first();
   if (updated) return json(view(updated, challenge, false));
   const current = await db.prepare("SELECT * FROM leg WHERE id = ?").bind(id).first();
   if (!current) return json({ error: "This leg is no longer available. Draw a new club." }, 404);
   return json(view(current, challenge, false), 409);
+}
+
+async function restoreUnranked(db, user, key) {
+  const row = await latest(db, user, key);
+  if (!row || !practiceClubs.has(row.club_id)) return json(null);
+  const state = JSON.parse(row.state);
+  const saved = await savedUnrankedRoster(db, row, state);
+  return json(saved || clubForLeg(row, state) ? view(row, saved) : null);
 }
 
 async function leaderboard(db, user) {
@@ -122,15 +153,27 @@ async function leaderboard(db, user) {
 }
 
 async function api(request, env, path) {
-  const account = request.headers.get("oai-authenticated-user-id");
-  const guest = account ? null : guestFrom(request);
+  const platformAccount = sitesIdentity ? request.headers.get("oai-authenticated-user-id") : null;
+  const guest = platformAccount ? null : guestFrom(request);
+  const rankedRequest = path === "/api/session" || path === "/api/leaderboard" || path.startsWith("/api/daily");
+  const google = rankedRequest ? await googleAccount(request, env) : null;
+  const account = google ?? platformAccount;
   const user = account ? { id: account } : guest ? { id: "guest:" + guest } : null;
   const day = londonDay();
   const dailyKey = dailyPrefix + day;
   if (!await limitRequest(env.DB, request, account, user)) {
     return json({ error: "Too many requests. Try again in a minute." }, 429, { "Retry-After": "60" });
   }
-  if (path === "/api/session" && request.method === "GET") return sessionView(user, account, day);
+  if (path.startsWith(googleAuthPath + "/")) {
+    const url = new URL(request.url);
+    if (request.method === "GET" && path === googleAuthPath + "/start") return beginGoogleSignIn(env, url);
+    if (request.method === "GET" && path === googleAuthPath + "/callback") return finishGoogleSignIn(request, env, url);
+    if (request.method === "POST" && path === googleAuthPath + "/logout") return googleSignOut(request, env, url);
+  }
+  if (path === "/api/session" && request.method === "GET") {
+    const provider = google ? "google" : platformAccount ? "chatgpt" : null;
+    return sessionView(!platformAccount && !guest, provider, env, day);
+  }
   if (path === "/api/leaderboard" && request.method === "GET") return leaderboard(env.DB, user);
   if (path.startsWith("/api/daily") && !account) return json({ error: "Sign in to play the Daily Leg." }, 401);
   if (!user) return json({ error: "Enable cookies to save your game, then reload." }, 401);
@@ -160,24 +203,34 @@ async function api(request, env, path) {
     }
   }
   if (path === "/api/leg") {
-    if (request.method === "GET") {
-      const row = await latest(env.DB, user, null);
-      return json(row ? view(row, null) : null);
-    }
+    if (request.method === "GET") return restoreUnranked(env.DB, user, null);
     if (request.method === "POST") return json(view(await start(env.DB, user, null), null));
   }
-  if (path === "/api/versus") {
-    if (request.method === "GET") {
-      const row = await latest(env.DB, user, versusKey);
-      return json(row ? view(row, null) : null);
-    }
-    if (request.method === "POST") return json(view(await startVersus(env.DB, user), null));
+  if (path === "/api/versus" || path === "/api/quick") {
+    const key = path === "/api/versus" ? versusKey : quickKey;
+    if (request.method === "GET") return restoreUnranked(env.DB, user, key);
+    if (request.method === "POST") return json(view(await startUnranked(env.DB, user, key), null));
   }
-  const match = /^\/api\/(daily|leg|versus)\/([\da-f-]{36})\/(throw|stick|report)$/.exec(path);
+  const actions = "(throw|stick|report|checkout)";
+  if (path === "/api/challenges" && request.method === "POST") return inviteFriend(env.DB, user, submission.id);
+  const invite = new RegExp("^/api/challenges/(" + gameIdPattern + ")(?:/(" + gameIdPattern + ")/" + actions + ")?$").exec(path);
+  if (invite) {
+    const [, challengeId, id, action] = invite;
+    const challenge = await loadFriendChallenge(env.DB, challengeId);
+    if (!challenge || !practiceClubs.has(challenge.club_id)) return json({ error: "This challenge is no longer available." }, 404);
+    if (!action && ["GET", "POST"].includes(request.method)) {
+      return friendGame(env.DB, user, challenge, request.method === "POST");
+    }
+    if (action && request.method === "POST" && challenge.guest_id === user.id) {
+      if (action === "report") return reportAppearance(env.DB, user, id, submission);
+      return play(env.DB, user, challengePrefix + challengeId, id, action, submission, challenge);
+    }
+  }
+  const match = new RegExp("^/api/(daily|leg|versus|quick)/(" + gameIdPattern + ")/" + actions + "$").exec(path);
   if (match && request.method === "POST") {
     const [, mode, id, action] = match;
     if (action === "report") return reportAppearance(env.DB, user, id, submission);
-    const key = mode === "daily" ? dailyKey : mode === "versus" ? versusKey : null;
+    const key = mode === "daily" ? dailyKey : mode === "versus" ? versusKey : mode === "quick" ? quickKey : null;
     return play(env.DB, user, key, id, action, submission);
   }
   return json({ error: "Unknown game action." }, 404);

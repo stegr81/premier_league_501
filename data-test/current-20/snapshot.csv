@@ -1,0 +1,2 @@
+season,compiled,league_matches_through,premier_league_fixtures,club_count,player_totals,official_fixture_source,official_player_data_source,independent_fixture_source
+2026/27,2026-12-08,2026-12-06,140,20,8104,https://fantasy.premierleague.com/api/fixtures/,https://fantasy.premierleague.com/api/event/14/live/,https://www.football-data.co.uk/mmz4281/2627/E0.csv

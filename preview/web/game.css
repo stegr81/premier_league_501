@@ -80,9 +80,12 @@ input::placeholder{color:#a5a79e}
 }
 #suggestions button:hover,#suggestions button[aria-selected=true]{color:var(--lime);background:#39462e}
 @media(max-width:760px),(pointer:coarse){
-  .search{display:flex;flex-direction:column}
+  .input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+  .search{display:contents}
+  .search-field{grid-column:1;grid-row:1}
+  .input-row .throw{grid-column:2;grid-row:1}
   #suggestions,#suggestions[data-side=above]{
-    position:static;order:-1;margin:0 0 6px;
+    grid-column:1/-1;grid-row:2;position:static;margin:0;
     touch-action:pan-y;overscroll-behavior:contain;
   }
   #suggestions button{min-height:44px;padding-block:10px}

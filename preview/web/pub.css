@@ -34,7 +34,7 @@ body::before{
   inset:0;
   background:
     linear-gradient(180deg,#160f1d3b 8%,#160f1d12 48%,#160f1df7 100%),
-    url("pixel-pub-christmas.webp") center 48% / cover no-repeat,
+    url("matchday-pub-christmas.webp") right 48% / cover no-repeat,
     radial-gradient(ellipse at 24% 24%,#624539,#1a1425 65%,#100e19);
 }
 .wrap{width:min(1020px,calc(100% - 64px))}
@@ -55,9 +55,15 @@ h1{font-family:var(--pixel);letter-spacing:-.035em;text-shadow:3px 4px #3b2033}
 .fixture .label{color:#ffd18d}
 .club-mark{
   clip-path:polygon(0 0,100% 0,100% 69%,89% 69%,89% 80%,75% 80%,75% 90%,61% 90%,61% 100%,39% 100%,39% 90%,25% 90%,25% 80%,11% 80%,11% 69%,0 69%);
-  background:#ff916c;
+  background:var(--shield-rim,#ff916c);
+  color:var(--shield-ink,#fff3ec);
 }
-.club-mark span{font-family:var(--pixel);background:#942e42}
+.club-mark span{
+  font-family:var(--pixel);
+  background:var(--shield-fill,#942e42);
+  -webkit-text-stroke:var(--shield-letter-stroke,0 transparent);
+  paint-order:stroke fill;
+}
 .game{gap:18px}
 .console,.board,.chalkboard,.display,.quiet,.throw,.stick,input{
   border-radius:3px;
@@ -144,7 +150,7 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
   body::before{
     background:
       linear-gradient(180deg,#160f1d00 10%,#160f1d20 23%,#160f1dd6 34%,#140f17 50%),
-      url("pixel-pub-christmas.webp") center 64px / max(100%,430px) auto no-repeat,
+      url("matchday-pub-christmas.webp") right 64px / max(100%,430px) auto no-repeat,
       #140f17;
   }
   .wrap{width:calc(100% - 36px)}
@@ -168,7 +174,14 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
 
 .club-data{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#ffd18d}
 .club-data:empty{display:none}
-.mode-picker{display:flex;gap:8px;margin:0 0 13px}
+.mode-picker{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 13px}
+.result-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.result-actions[hidden]{display:none}
+#share-text{width:100%;resize:vertical}
+#checkout-seat{background:#271c2e;color:#ffe7b3;padding:5px 8px;border:1px solid #a77277}
+#checkout-players:empty{display:none}
+#friend-status{white-space:pre-line}
+.fixture[hidden],.game[hidden]{display:none}
 .mode-picker button[aria-pressed="true"]{color:#ffe7b3;border-color:#ddad6e;background:#503023}
 .versus-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .versus-scores[hidden]{display:none}
@@ -178,23 +191,102 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
 .versus-seat small{grid-column:1/-1;font-size:.8rem}
 .history li .seat-tag{color:#f3ca91}
 .daily-start{margin-bottom:16px;padding:12px 15px;border:1px solid #84645e;background:#211522}
-.daily-start[hidden],#start-form[hidden],#daily-sign-in[hidden],#new-leg[hidden]{display:none}
+.daily-start[hidden],#start-form[hidden],.daily-entry-actions [hidden],#new-leg[hidden]{display:none}
 .daily-start p{margin:0 0 10px}
 #start-form{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
 #nickname{width:min(14rem,100%);padding:7px 9px}
 #daily-start-button{width:auto;min-height:40px}
+#daily-start{padding:20px clamp(15px,4vw,28px)}
+#daily-entry-title{margin:0 0 8px;font:400 clamp(1.35rem,4vw,2.05rem)/1.2 var(--pixel);color:#ffe7b3}
+.daily-entry-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.daily-entry-actions .throw{width:auto}
+.daily-entry-actions .quiet,.daily-entry-actions .throw{min-height:44px}
+#daily-start .daily-entry-note{margin:12px 0 0;color:#e1cabb;font-size:.9rem}
+#daily-start-status{color:#ffbab0}
+#daily-start-status:empty{display:none}
+#google-ranked-account{margin-bottom:16px}
+#google-sign-out-status:empty{display:none}
+@media(max-width:480px){
+  .mode-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mode-picker button,.result-actions .quiet,.fixture .reset{min-height:44px}
+}
 .history .report-total{display:block;margin-top:5px;padding:5px 0;border:0;background:none;color:#ffe0ad;text-decoration:underline;font:600 .75rem var(--sans);text-align:left}
 #appearance-report{max-width:min(30rem,calc(100% - 30px))}
 #report-form{display:grid;gap:9px}
 #report-note{resize:vertical;font:inherit;padding:8px;background:#231721;color:var(--ink);border:1px solid #84645e}
 #report-form button{justify-self:start}
 #report-status{margin:0}
-.club-mark[data-club="newcastle"]{background:#ddd8c7}
-.club-mark[data-club="newcastle"] span{background:#34313b}
-.club-mark[data-club="luton"]{background:#ffc079}
-.club-mark[data-club="luton"] span{background:#ad4b30}
-.club-mark[data-club="oldham"]{background:#9cc8f4}
-.club-mark[data-club="oldham"] span{background:#385d9a}
+.club-mark:is([data-club="afc-bournemouth"],[data-club="brentford"],[data-club="brighton-hove-albion"],[data-club="hull-city"],[data-club="newcastle"],[data-club="sunderland"]){
+  --shield-fill:repeating-linear-gradient(90deg,var(--shield-stripe) 0 7px,var(--shield-base) 7px 14px);
+  --shield-ink:#fff;
+  --shield-letter-stroke:2px #11141b;
+}
+.club-mark[data-club="afc-bournemouth"]{
+  --shield-rim:#e95356;--shield-base:#ad1424;--shield-stripe:#16161b;
+}
+.club-mark[data-club="arsenal"]{
+  --shield-rim:#f2f4f7;--shield-fill:#bd1733;--shield-ink:#fff;
+}
+.club-mark[data-club="aston-villa"]{
+  --shield-rim:#98c9ed;--shield-fill:#711a40;--shield-ink:#fff;
+}
+.club-mark[data-club="brentford"]{
+  --shield-rim:#f4d7cd;--shield-base:#bb192f;--shield-stripe:#fff4ed;
+}
+.club-mark[data-club="brighton-hove-albion"]{
+  --shield-rim:#467fda;--shield-base:#12489d;--shield-stripe:#f3f7ff;
+}
+.club-mark[data-club="chelsea"]{
+  --shield-rim:#688df3;--shield-fill:#123a9c;--shield-ink:#fff;
+}
+.club-mark[data-club="coventry-city"]{
+  --shield-rim:#dff3fd;--shield-fill:#82c7e8;--shield-ink:#122b42;
+}
+.club-mark[data-club="crystal-palace"]{
+  --shield-rim:#6f92e3;--shield-fill:linear-gradient(90deg,#17429c 50%,#ae1732 50%);--shield-ink:#fff;
+}
+.club-mark[data-club="everton"]{
+  --shield-rim:#bad1ff;--shield-fill:#063589;--shield-ink:#fff;
+}
+.club-mark[data-club="fulham"]{
+  --shield-rim:#24242b;--shield-fill:#f7f6f5;--shield-ink:#161619;
+}
+.club-mark[data-club="hull-city"]{
+  --shield-rim:#ffc456;--shield-base:#eea329;--shield-stripe:#17161a;
+}
+.club-mark[data-club="ipswich-town"]{
+  --shield-rim:#e3eeff;--shield-fill:#1950aa;--shield-ink:#fff;
+}
+.club-mark[data-club="leeds-united"]{
+  --shield-rim:#f7cc44;--shield-fill:#f8f7ee;--shield-ink:#173864;
+}
+.club-mark[data-club="liverpool"]{
+  --shield-rim:#fa6871;--shield-fill:#aa162f;--shield-ink:#fff;
+}
+.club-mark[data-club="manchester-city"]{
+  --shield-rim:#c7e9ff;--shield-fill:#6caddf;--shield-ink:#112e49;
+}
+.club-mark[data-club="manchester-united"]{
+  --shield-rim:#f8cb55;--shield-fill:#b11527;--shield-ink:#fff;
+}
+.club-mark[data-club="newcastle"]{
+  --shield-rim:#eff2f6;--shield-base:#202128;--shield-stripe:#f7f8fb;
+}
+.club-mark[data-club="nottingham-forest"]{
+  --shield-rim:#f5dddc;--shield-fill:#b7182b;--shield-ink:#fff;
+}
+.club-mark[data-club="sunderland"]{
+  --shield-rim:#23262f;--shield-base:#ae202e;--shield-stripe:#f9f6f2;
+}
+.club-mark[data-club="tottenham-hotspur"]{
+  --shield-rim:#7890b1;--shield-fill:#f4f7fd;--shield-ink:#142743;
+}
+.club-mark[data-club="luton"]{
+  --shield-rim:#ffc079;--shield-fill:#ad4b30;
+}
+.club-mark[data-club="oldham"]{
+  --shield-rim:#9cc8f4;--shield-fill:#385d9a;
+}
 .league-table{
   margin-top:18px;padding:15px 22px 16px;background:#241b29f2;
   border:2px solid #885b53;border-radius:3px;box-shadow:0 7px 25px #10081388;
@@ -217,6 +309,7 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
 }
 
 .game-footer{flex-wrap:wrap}
+#beer-tip[hidden]{display:none}
 .data-note{flex-basis:100%;text-align:right}
 .data-note summary{cursor:pointer;color:#ffd18d;text-decoration:underline;text-underline-offset:3px}
 .data-note summary:focus-visible{outline:2px solid var(--lime);outline-offset:3px}

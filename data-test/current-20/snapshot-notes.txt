@@ -1,0 +1,24 @@
+Premier League 501 current-club game set
+Compiled 8 December 2026. League matches included through 6 December 2026.
+
+The 20 clubs are the confirmed 2026/27 Premier League members. This release
+uses their competitive senior first-team appearances from 1992/93 onwards,
+including lower divisions and cups. The separate 51-club research snapshot
+is retained at ../all-51-club-player-totals.csv.
+https://www.premierleague.com/en/news/4669660/202526-premier-league-line-up-confirmed
+
+The game set retains the previous season totals through 2025/26 and replaces
+each selected club's 2026/27 contribution with Soccerbase's current season
+figures. All 140 Premier League fixtures agreed between the Fantasy Premier
+League fixture feed and Football-Data, including the scores. Soccerbase's
+starts and used substitute counts agreed with the Fantasy Premier League
+match appearances for 471 club-player records after resolving names and
+August transfers. Each club's competitive starting XI count also reconciles
+against its Soccerbase fixture list. Liverpool's current totals agree with
+LFChistory. The newest match records do not fill earlier coverage gaps.
+https://fantasy.premierleague.com/api/fixtures/
+https://www.football-data.co.uk/mmz4281/2627/E0.csv
+https://www.lfchistory.net/season-archive/appearances/137
+
+The club and season comparisons are in season-refresh-audit.csv. Existing
+historical coverage gaps are documented in the earlier club-season audits.

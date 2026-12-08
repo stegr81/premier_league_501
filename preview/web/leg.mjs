@@ -1,4 +1,5 @@
 export const startingScore = 501;
+export const quickStartingScore = 301;
 export const bullseyePoints = 50;
 export const bustLimit = 2;
 
@@ -7,8 +8,25 @@ export function searchKey(name) {
     .replace(/[’']/g, "").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim();
 }
 
-export function newLeg() {
-  return { remaining: startingScore, throws: [], outcome: null, points: null };
+export function newLeg(score = startingScore) {
+  return { remaining: score, throws: [], outcome: null, points: null };
+}
+
+export function checkoutExample(players, throws, target) {
+  const used = new Set(throws.map(entry => entry.player));
+  const routes = Array(target + 1).fill(null);
+  routes[0] = [];
+  for (const [name, appearances] of players) {
+    if (used.has(name) || appearances < 1 || appearances > target) continue;
+    for (let sum = target; sum >= appearances; sum--) {
+      const previous = routes[sum - appearances];
+      if (previous && (!routes[sum] || previous.length + 1 < routes[sum].length)) {
+        routes[sum] = [...previous, { name, appearances }];
+      }
+    }
+  }
+  const total = routes.findLastIndex(Boolean);
+  return { target, left: target - total, players: routes[total] };
 }
 
 export function availablePoints(remaining) {

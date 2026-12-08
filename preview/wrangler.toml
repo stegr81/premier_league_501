@@ -1,0 +1,12 @@
+name = "premier-league-501"
+main = "dist/cloudflare/index.js"
+compatibility_date = "2026-12-08"
+keep_vars = true
+
+[build]
+command = "npm run build:cloudflare"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "premier-league-501"
+migrations_dir = "drizzle"

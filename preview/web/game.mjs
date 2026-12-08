@@ -1,4 +1,4 @@
-import { startingScore, bustLimit, availablePoints, countBusts, newLeg, searchKey } from "./leg.mjs";
+import { startingScore, quickStartingScore, bustLimit, availablePoints, countBusts, newLeg, searchKey } from "./leg.mjs";
 import { createEffects } from "./effects.mjs";
 
 let roster = [];
@@ -37,26 +37,59 @@ const standings = document.querySelector("#standings");
 const newLegButton = document.querySelector("#new-leg");
 const dailyButton = document.querySelector("#daily-mode");
 const soloButton = document.querySelector("#solo-mode");
+const quickButton = document.querySelector("#quick-mode");
 const versusButton = document.querySelector("#versus-mode");
 const versusScores = document.querySelector("#versus-scores");
 const scoreLabel = document.querySelector("#score-label");
 const guessLabel = document.querySelector("#guess-label");
 const dailyStart = document.querySelector("#daily-start");
+const dailyStartStatus = document.querySelector("#daily-start-status");
+const entryPractice = document.querySelector("#entry-practice");
+const dailyEntryNote = document.querySelector("#daily-entry-note");
 const startForm = document.querySelector("#start-form");
 const nickname = document.querySelector("#nickname");
 const startButton = document.querySelector("#daily-start-button");
 const signIn = document.querySelector("#daily-sign-in");
+const googleSignIn = document.querySelector("#daily-google-sign-in");
+const googlePrivacy = document.querySelector("#google-privacy");
+const googleRankedAccount = document.querySelector("#google-ranked-account");
+const googleSignOutButton = document.querySelector("#google-sign-out");
+const googleSignOutStatus = document.querySelector("#google-sign-out-status");
 const snapshotDate = document.querySelector("#snapshot-date");
+const legSnapshot = document.querySelector("#leg-snapshot");
+const legSnapshotDate = document.querySelector("#leg-snapshot-date");
+const leagueCoverageDate = document.querySelector("#league-coverage-date");
 const reportDialog = document.querySelector("#appearance-report");
 const reportForm = document.querySelector("#report-form");
 const reportDetails = document.querySelector("#report-details");
 const reportNote = document.querySelector("#report-note");
 const reportStatus = document.querySelector("#report-status");
 const reportSubmit = document.querySelector("#submit-report");
+const beerTip = document.querySelector("#beer-tip");
+const resultActions = document.querySelector("#result-actions");
+const inviteButton = document.querySelector("#invite-friend");
+const shareButton = document.querySelector("#share-score");
+const shareDialog = document.querySelector("#share-dialog");
+const shareText = document.querySelector("#share-text");
+const shareStatus = document.querySelector("#share-status");
+const sendShare = document.querySelector("#send-share");
+const openInvite = document.querySelector("#open-invite");
+const checkoutDialog = document.querySelector("#checkout-dialog");
+const checkoutStatus = document.querySelector("#checkout-status");
+const checkoutPlayers = document.querySelector("#checkout-players");
+const checkoutSeat = document.querySelector("#checkout-seat");
+const friendPanel = document.querySelector("#friend-challenge");
+const friendStatus = document.querySelector("#friend-status");
+const acceptChallenge = document.querySelector("#accept-challenge");
+const refreshChallenge = document.querySelector("#refresh-challenge");
 const snapshotFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const formatSnapshot = date => snapshotFormatter.format(new Date(date + "T00:00:00Z"));
 const initialStatus = status.textContent;
 const defaultNote = note.textContent;
-let mode = location.hash === "#two-player" ? "versus" : location.hash === "#practice" ? "leg" : "daily";
+const modeHashes = { daily: "", leg: "#practice", quick: "#quick-301", versus: "#two-player" };
+const challengeId = /^#challenge=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(location.hash)?.[1];
+let mode = challengeId ? "challenges" : Object.keys(modeHashes).find(key => modeHashes[key] === location.hash) ?? "daily";
+let friendGame = null;
 let session = null;
 let reportTarget = null;
 let match = null;
@@ -124,7 +157,7 @@ function renderScore() {
     digits.append(digit);
   }
   score.value = value;
-  meter.style.width = (100 * leg.remaining / startingScore) + "%";
+  meter.style.width = (100 * leg.remaining / (snapshot?.startingScore ?? initialScore())) + "%";
   const throwCount = (match?.throws ?? leg.throws).length;
   count.textContent = throwCount + (throwCount === 1 ? " throw" : " throws");
   empty.hidden = throwCount > 0;
@@ -198,9 +231,12 @@ function placeSuggestions() {
 
 function keepInputVisible() {
   if (!inlineResults.matches || suggestions.hidden || document.activeElement !== input) return;
-  const bottom = (visualViewport?.offsetTop ?? 0) + (visualViewport?.height ?? window.innerHeight);
-  const overflow = input.getBoundingClientRect().bottom + 12 - bottom;
-  if (overflow > 0) window.scrollBy(0, overflow);
+  const top = visualViewport?.offsetTop ?? 0;
+  const bottom = top + (visualViewport?.height ?? window.innerHeight);
+  const roomAboveInput = Math.max(0, input.getBoundingClientRect().top - top - 8);
+  const firstOptionsBottom = suggestions.getBoundingClientRect().top + Math.min(suggestions.offsetHeight, 98);
+  const scroll = Math.min(roomAboveInput, firstOptionsBottom + 8 - bottom);
+  if (scroll > 0) window.scrollBy({ top: scroll, behavior: "instant" });
 }
 
 function choose(player, focusTarget = input) {
@@ -251,7 +287,7 @@ function addHistory(entry, index) {
   report.addEventListener("click", () => {
     reportTarget = { endpoint: gameEndpoint() + "/" + snapshot.id + "/report", index };
     reportDetails.textContent = snapshot.club.name + " · " + entry.player + " · " +
-      entry.appearances + " appearances · " + snapshotDate.textContent + " snapshot";
+      entry.appearances + " appearances · " + formatSnapshot(snapshot.snapshot) + " snapshot";
     reportNote.value = "";
     reportStatus.textContent = "";
     reportSubmit.disabled = false;
@@ -298,25 +334,52 @@ visualViewport?.addEventListener("scroll", placeSuggestions, { passive: true });
 
 function renderControls() {
   const inactive = busy || !snapshot || finished();
+  const awaitingStart = !snapshot && (mode === "daily" || mode === "challenges");
+  document.querySelector(".fixture").hidden = awaitingStart;
+  document.querySelector(".game").hidden = awaitingStart;
   const points = availablePoints(leg.remaining);
   input.disabled = inactive;
   throwButton.disabled = inactive;
   stickButton.disabled = inactive || points === 0;
   stickButton.textContent = finished() || !points ? "Stick" : "Stick · " + points + " pts";
-  newLegButton.hidden = mode === "daily";
+  newLegButton.hidden = mode === "daily" || mode === "challenges";
   newLegButton.disabled = busy || !session;
-  dailyStart.hidden = mode !== "daily" || !session || Boolean(snapshot);
+  dailyStart.hidden = mode !== "daily" || Boolean(snapshot);
   startForm.hidden = !session?.rankedEligible;
-  signIn.hidden = Boolean(session?.rankedEligible);
+  signIn.hidden = !session?.chatgptAvailable || session.rankedEligible;
+  googleSignIn.hidden = !session?.googleAvailable || session.rankedEligible;
+  googlePrivacy.hidden = !session?.googleAvailable || session.rankedProvider === "chatgpt";
+  googleRankedAccount.hidden = mode !== "daily" || session?.rankedProvider !== "google";
+  googleSignOutButton.disabled = busy;
+  entryPractice.hidden = Boolean(session?.rankedEligible);
+  entryPractice.disabled = !session || busy;
+  dailyEntryNote.textContent = session?.rankedEligible ? "One ranked leg per day. Your progress is saved until midnight UK time." :
+    session && !session.chatgptAvailable && !session.googleAvailable ?
+      "Ranked sign-in is coming soon. You can play Practice without signing in." :
+      "Practice is free to play without signing in. The ranked leg resets at midnight UK time.";
   startButton.disabled = busy || !session?.rankedEligible;
-  for (const [name, button] of [["daily", dailyButton], ["leg", soloButton], ["versus", versusButton]]) {
+  resultActions.hidden = !snapshot || !finished();
+  inviteButton.hidden = mode !== "leg" && mode !== "quick";
+  acceptChallenge.disabled = busy;
+  refreshChallenge.disabled = busy;
+  for (const [name, button] of [["daily", dailyButton], ["leg", soloButton], ["quick", quickButton], ["versus", versusButton]]) {
     button.disabled = !session || (name !== mode && busy);
     button.setAttribute("aria-pressed", String(name === mode));
   }
 }
 
 function gameEndpoint() {
-  return "/api/" + mode;
+  return "/api/" + mode + (mode === "challenges" ? "/" + challengeId : "");
+}
+
+function initialScore() {
+  return mode === "quick" ? quickStartingScore : mode === "challenges" && friendGame ? friendGame.startingScore : startingScore;
+}
+
+function boardTitle() {
+  if (mode === "daily") return "Daily Leg";
+  if (mode === "challenges") return "Friend challenge";
+  return "Drawing a club…";
 }
 
 async function request(path, body) {
@@ -335,6 +398,131 @@ async function request(path, body) {
   if (response.status === 409) data.replayed = true;
   return data;
 }
+
+function scoreLine(result) {
+  const throws = typeof result.throws === "number" ? result.throws : result.throws.length;
+  const busts = result.busts ?? countBusts(result);
+  const label = { bullseye: "Bullseye", stuck: "Stuck", "game-over": "Busted out", exhausted: "Roster used up" };
+  const outcome = label[result.outcome] ?? "Leg unfinished";
+  const points = result.points === null ? "" : " · " + result.points + " pts";
+  return outcome + points + " · " + result.remaining + " left · " + throws +
+    (throws === 1 ? " throw" : " throws") + " · " + busts + (busts === 1 ? " bust" : " busts");
+}
+
+function applyFriendGame(data) {
+  friendGame = data;
+  acceptChallenge.hidden = data.isHost || Boolean(data.game);
+  refreshChallenge.hidden = Boolean(data.results) || (!data.isHost && !data.game?.leg.outcome);
+  if (data.game) applySnapshot(data.game);
+  else resetBoard(boardTitle());
+  if (data.results) {
+    friendStatus.textContent = data.results.map((result, index) => {
+      const you = index === Number(!data.isHost);
+      return (you ? "You" : "Your friend") + " — " + scoreLine(result);
+    }).join("\n");
+  } else if (data.isHost) {
+    friendStatus.textContent = data.accepted ? "Your friend has started. Check back once they finish." :
+      "Waiting for your friend to accept this " + data.startingScore + " challenge.";
+  } else if (data.game?.leg.outcome) {
+    friendStatus.textContent = "Your leg is saved. Check back for the result.";
+  } else {
+    friendStatus.textContent = data.game ? "Your friend played the same club and appearance data." :
+      "Your friend has set you a " + data.startingScore + " challenge. Accept to reveal the club.";
+  }
+}
+
+acceptChallenge.addEventListener("click", async () => {
+  await drawClub();
+  if (snapshot) input.focus();
+});
+refreshChallenge.addEventListener("click", () => void drawClub(true));
+
+function showShare(title, message = "", url = "") {
+  document.querySelector("#share-title").textContent = title;
+  shareText.value = url ? message + "\n" + url : message;
+  shareStatus.textContent = "";
+  document.querySelector("#copy-share").disabled = !message;
+  shareText.hidden = !message;
+  sendShare.hidden = !navigator.share || !message;
+  openInvite.hidden = title !== "Challenge a friend" || !url;
+  if (url) openInvite.href = url;
+  if (!shareDialog.open) shareDialog.showModal();
+}
+
+shareButton.addEventListener("click", () => {
+  const name = { daily: "Daily Leg", leg: "Practice", versus: "Two Player", quick: "Quick 301", challenges: "Friend challenge" };
+  const title = "Premier League 501 · " + name[mode];
+  const club = mode === "daily" ? "" : " · " + snapshot.club.name;
+  const summary = match ? [
+    match.winner === null ? "Draw" : playerLabel(match.winner) + " wins",
+    ...match.legs.map((result, seat) => playerLabel(seat) + " — " + scoreLine(result)),
+  ].join("\n") : scoreLine(leg);
+  showShare("Share scorecard", title + club + "\n" + summary,
+    new URL(modeHashes[mode] || "/", location.origin + "/").href);
+});
+
+inviteButton.addEventListener("click", async () => {
+  const title = "Challenge a friend";
+  showShare(title);
+  shareStatus.textContent = "Creating your challenge…";
+  try {
+    const { id } = await request("/api/challenges", { id: snapshot.id });
+    if (shareDialog.open && document.querySelector("#share-title").textContent === title) {
+      showShare(title, "Can you beat me at Premier League " + snapshot.startingScore + "?",
+        new URL("/#challenge=" + id, location.origin).href);
+    }
+  } catch (error) {
+    if (shareDialog.open) shareStatus.textContent = error.message;
+  }
+});
+
+document.querySelector("#copy-share").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(shareText.value);
+    shareStatus.textContent = "Copied.";
+  } catch {
+    shareText.focus();
+    shareText.select();
+    shareStatus.textContent = "Select and copy the text above.";
+  }
+});
+
+sendShare.addEventListener("click", async () => {
+  try { await navigator.share({ text: shareText.value }); }
+  catch (error) {
+    if (error.name !== "AbortError") shareStatus.textContent = "Copy the text above to share it.";
+  }
+});
+
+let checkoutRequest = 0;
+async function showCheckout() {
+  const current = ++checkoutRequest;
+  checkoutStatus.textContent = "Looking for a checkout…";
+  checkoutPlayers.replaceChildren();
+  try {
+    const result = await request(gameEndpoint() + "/" + snapshot.id + "/checkout", { seat: Number(checkoutSeat.value) });
+    if (current !== checkoutRequest || !checkoutDialog.open) return;
+    const { target, left, players } = result;
+    checkoutStatus.textContent = left === 0 ? "An example from " + target + " using unguessed players." :
+      players.length ? "No exact checkout from " + target + " with unguessed players. The closest leaves " + left + "." :
+      "No unguessed player in this snapshot can take points off " + target + ".";
+    for (const player of players) {
+      const item = document.createElement("li");
+      item.textContent = player.name + " · " + player.appearances + " appearances";
+      checkoutPlayers.append(item);
+    }
+  } catch (error) {
+    if (current === checkoutRequest && checkoutDialog.open) checkoutStatus.textContent = error.message;
+  }
+}
+
+document.querySelector("#example-checkout").addEventListener("click", () => {
+  document.querySelector("#checkout-seat-label").hidden = !match;
+  checkoutSeat.value = String(match?.winner ?? match?.turn ?? 0);
+  checkoutDialog.showModal();
+  void showCheckout();
+});
+checkoutSeat.addEventListener("change", () => void showCheckout());
 
 function renderResult() {
   const entry = leg.throws.at(-1);
@@ -384,10 +572,13 @@ function applySnapshot(data) {
   snapshot = data;
   match = data.match ?? null;
   leg = match ? match.legs[match.winner ?? match.turn] : data.leg;
-  snapshotDate.dateTime = data.snapshot;
-  snapshotDate.textContent = snapshotFormatter.format(new Date(data.snapshot + "T00:00:00Z"));
+  legSnapshot.hidden = data.snapshot === session.snapshot;
+  legSnapshotDate.dateTime = data.snapshot;
+  legSnapshotDate.textContent = formatSnapshot(data.snapshot);
   if (data.roster) {
-    roster = data.roster.map(name => ({ name, key: searchKey(name) }))
+    roster = data.roster.map(name => ({
+      name, key: searchKey(name), baseKey: searchKey(name.replace(/ \([\d/–]+\)(?: \(b\. \d{4}\))?$/, "")),
+    }))
       .sort((a, b) => a.name.localeCompare(b.name, "en"));
     clubName.textContent = data.club.name;
     clubMark.dataset.club = data.club.id;
@@ -427,17 +618,26 @@ async function loadLeaderboard() {
 async function drawClub(restore = false) {
   if (busy) return;
   busy = true;
+  if (!restore) dailyStartStatus.textContent = "";
   renderControls();
   effects.clearCelebration();
   try {
     const endpoint = gameEndpoint();
+    if (mode === "challenges") {
+      applyFriendGame(await request(endpoint, restore ? undefined : {}));
+      return;
+    }
     const current = restore && (mode !== "daily" || session.rankedEligible) ? await request(endpoint) : null;
     if (current) applySnapshot(current);
     else if (mode === "daily" && restore) resetBoard("Daily Leg");
     else applySnapshot(await request(endpoint, mode === "daily" ? { nickname: nickname.value.trim() } : {}));
   } catch (error) {
-    if (!snapshot && mode !== "daily") clubName.textContent = "Club draw unavailable";
-    setNote(error.message, true);
+    if (mode === "challenges") friendStatus.textContent = error.message;
+    else if (mode === "daily" && !snapshot) dailyStartStatus.textContent = error.message;
+    else {
+      if (!snapshot && mode !== "daily") clubName.textContent = "Club draw unavailable";
+      setNote(error.message, true);
+    }
   } finally {
     busy = false;
     renderControls();
@@ -471,18 +671,22 @@ async function play(action, player) {
       }
     }
     if (mode === "daily" && leg.outcome) void loadLeaderboard();
+    if (mode === "challenges" && leg.outcome) {
+      try { applyFriendGame(await request(gameEndpoint())); }
+      catch (error) { friendStatus.textContent = error.message; }
+    }
   } catch (error) {
     expired = mode === "daily" && error.status === 404;
     setNote(error.message, true);
   } finally {
     busy = false;
     renderControls();
-    if (finished()) (mode === "daily" ? dailyButton : newLegButton).focus();
-    else input.focus();
+    if (finished()) shareButton.focus({ preventScroll: true });
+    else if (!inlineResults.matches) input.focus();
   }
   if (expired) {
     await drawClub(true);
-    if (!snapshot) setNote("A new Daily Leg is available.");
+    if (!snapshot) dailyStartStatus.textContent = "A new Daily Leg is available.";
   }
 }
 
@@ -493,7 +697,8 @@ form.addEventListener("submit", event => {
   const key = searchKey(input.value);
   const exact = roster.filter(player => player.key === key);
   const available = matchingPlayers(key).filter(player => !isUsed(player));
-  const player = selected ?? (exact.length === 1 ? exact[0] : available.length === 1 ? available[0] : null);
+  const duplicateName = roster.filter(player => player.baseKey === key).length > 1;
+  const player = selected ?? (exact.length === 1 ? exact[0] : !duplicateName && available.length === 1 ? available[0] : null);
   if (!player) {
     input.focus();
     showSuggestions();
@@ -510,14 +715,14 @@ form.addEventListener("submit", event => {
 
 newLegButton.addEventListener("click", async () => {
   await drawClub();
-  input.focus();
+  if (!inlineResults.matches) input.focus();
 });
 
 startForm.addEventListener("submit", async event => {
   event.preventDefault();
   if (busy || snapshot || !session?.rankedEligible) return;
   await drawClub();
-  if (snapshot) input.focus();
+  if (snapshot && !inlineResults.matches) input.focus();
 });
 
 reportForm.addEventListener("submit", async event => {
@@ -541,14 +746,15 @@ document.querySelector("#close-report").addEventListener("click", () => reportDi
 function resetBoard(title) {
   snapshot = null;
   match = null;
-  leg = newLeg();
+  leg = newLeg(initialScore());
   roster = [];
   selected = null;
+  legSnapshot.hidden = true;
   input.value = "";
   clubName.textContent = title;
   clubData.textContent = "";
   delete clubMark.dataset.club;
-  clubMark.firstElementChild.textContent = "501";
+  clubMark.firstElementChild.textContent = String(initialScore());
   history.replaceChildren();
   closeSuggestions();
   setNote();
@@ -559,15 +765,32 @@ function resetBoard(title) {
 function setMode(nextMode) {
   if (busy || mode === nextMode) return;
   mode = nextMode;
-  const hash = mode === "versus" ? "#two-player" : mode === "leg" ? "#practice" : "";
-  window.history.replaceState(null, "", location.pathname + location.search + hash);
-  resetBoard(mode === "daily" ? "Daily Leg" : "Drawing a club…");
+  window.history.replaceState(null, "", location.pathname + location.search + modeHashes[mode]);
+  friendPanel.hidden = true;
+  resetBoard(boardTitle());
   void drawClub(true);
 }
 
 dailyButton.addEventListener("click", () => setMode("daily"));
 soloButton.addEventListener("click", () => setMode("leg"));
+entryPractice.addEventListener("click", () => setMode("leg"));
+quickButton.addEventListener("click", () => setMode("quick"));
 versusButton.addEventListener("click", () => setMode("versus"));
+
+googleSignOutButton.addEventListener("click", async () => {
+  if (busy) return;
+  busy = true;
+  renderControls();
+  googleSignOutStatus.textContent = "";
+  try {
+    await request("/api/auth/google/logout", {});
+    location.assign("/");
+  } catch (error) {
+    busy = false;
+    renderControls();
+    googleSignOutStatus.textContent = error.message;
+  }
+});
 
 document.querySelector("#show-rules").addEventListener("click", () => rules.showModal());
 rules.addEventListener("click", event => {
@@ -579,18 +802,40 @@ rules.addEventListener("click", event => {
 });
 
 async function initialize() {
-  resetBoard(mode === "daily" ? "Daily Leg" : "Drawing a club…");
+  resetBoard(boardTitle());
+  friendPanel.hidden = mode !== "challenges";
+  const url = new URL(location.href);
+  if (url.searchParams.has("google")) {
+    const result = url.searchParams.get("google");
+    dailyStartStatus.textContent = result === "cancelled" ? "Google sign-in was cancelled." :
+      result === "expired" ? "Google sign-in expired. Please try again." :
+      "Google sign-in is unavailable. Please try again.";
+    url.searchParams.delete("google");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   try {
     session = await request("/api/session");
+    if (session.beerTipUrl) {
+      beerTip.href = session.beerTipUrl;
+      beerTip.hidden = false;
+    }
+    snapshotDate.dateTime = session.snapshot;
+    snapshotDate.textContent = formatSnapshot(session.snapshot);
+    document.querySelector("#data-snapshot").hidden = false;
+    leagueCoverageDate.dateTime = session.leagueThrough;
+    leagueCoverageDate.textContent = formatSnapshot(session.leagueThrough);
+    document.querySelector("#league-coverage").hidden = false;
     await drawClub(true);
     void loadLeaderboard();
   } catch (error) {
+    if (mode === "daily") dailyStartStatus.textContent = error.message;
     setNote(error.message, true);
     leagueStatus.textContent = error.message;
   }
 }
 
 void initialize();
+window.addEventListener("hashchange", () => location.reload());
 
 document.addEventListener("visibilitychange", async () => {
   if (document.hidden || busy || mode !== "daily" || !session) return;

@@ -2,5 +2,11 @@
   "name": "premier-league-501",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node scripts/build.mjs" }
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:cloudflare": "node scripts/build.mjs --cloudflare"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.1"
+  }
 }
