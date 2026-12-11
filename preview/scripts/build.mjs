@@ -5,6 +5,7 @@ const mime = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
+  ".png": "image/png",
   ".txt": "text/plain; charset=utf-8",
   ".webp": "image/webp",
   ".woff2": "font/woff2",
