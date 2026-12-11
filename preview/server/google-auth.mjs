@@ -93,7 +93,8 @@ async function finishGoogleSignIn(request, env, url) {
         code, code_verifier: verifier, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
         grant_type: "authorization_code", redirect_uri: googleCallbackUrl(url),
       }),
-      redirect: "error",
+      // Keep credentials on Google's token endpoint. Non-success responses are rejected below.
+      redirect: "manual",
       signal: AbortSignal.timeout(10000),
     });
     if (token.ok) {
