@@ -15,6 +15,8 @@ The Cloudflare build uses a separate Worker entry point. It accepts Google sign-
 3. From `preview/`, run `npx wrangler d1 migrations apply DB --remote`, then `npx wrangler deploy`. A fresh D1 database starts with an empty leaderboard, and existing games and challenge links stay on the original Site.
 4. For GitHub deployment, push the reviewed source and Wrangler configuration. In **Workers Builds**, connect the repo, set **Root directory** to `preview`, **Build command** to `npm run build:cloudflare`, and **Deploy command** to `npx wrangler deploy`.
 
+Set **Production branch** to `cloudflare-deploy` while deploying from this branch. Cloudflare's **Retry build** reuses the original branch and commit. After changing branches, start a fresh build from the selected branch. In the deployment log, confirm the Worker lists `env.DB` under its bindings.
+
 After confirming the public hostname, add `https://<your-host>/api/auth/google/callback` to the Google OAuth client's authorized redirect URIs. In the Worker's runtime **Variables and Secrets**, set `GOOGLE_CLIENT_ID` and store `GOOGLE_CLIENT_SECRET` as a secret. Unranked modes work before either value is set.
 
 For the optional **Buy us a beer** footer link, set the public checkout URL as the runtime variable `BEER_TIP_URL`. Use an HTTPS link for a checkout page in your own payment account.
