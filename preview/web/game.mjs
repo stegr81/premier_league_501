@@ -583,8 +583,10 @@ function applySnapshot(data) {
     clubName.textContent = data.club.name;
     clubMark.dataset.club = data.club.id;
     clubMark.firstElementChild.textContent = data.club.mark;
-    clubData.textContent = data.daily ? "Progress saved until midnight UK time" :
-      data.club.provisional ? "Provisional club data" : "";
+    clubData.textContent = [
+      data.daily && "Progress saved until midnight UK time",
+      data.club.provisional && "Provisional club data",
+    ].filter(Boolean).join(" · ");
   }
   selected = null;
   input.value = "";

@@ -58,12 +58,28 @@ function loadDaily(db, day) {
   return db.prepare("SELECT * FROM daily_challenge WHERE day_key = ?").bind(day).first();
 }
 
+async function dailyClubOrder(cycle) {
+  const encoder = new TextEncoder();
+  const clubs = await Promise.all(practiceClubData.map(async club => {
+    const hash = await crypto.subtle.digest("SHA-256", encoder.encode("daily:" + cycle + ":" + club.id));
+    return { club, order: new DataView(hash).getUint32(0) };
+  }));
+  return clubs.sort((a, b) => a.order - b.order || a.club.id.localeCompare(b.club.id)).map(entry => entry.club);
+}
+
 async function dailyChallenge(db, day) {
   const existing = await loadDaily(db, day);
   if (existing) return existing;
-  const pool = practiceClubData.filter(club => !club.provisional);
   const days = Date.parse(day.slice(dailyPrefix.length)) / 86400000;
-  const club = pool[days % pool.length];
+  const count = practiceClubData.length;
+  const cycle = Math.floor(days / count);
+  const slot = days % count;
+  const order = await dailyClubOrder(cycle);
+  if (slot < 2 && count > 2) {
+    const previousOrder = await dailyClubOrder(cycle - 1);
+    if (order[0].id === previousOrder.at(-1).id) [order[0], order[1]] = [order[1], order[0]];
+  }
+  const club = order[slot];
   const inserted = await db.prepare(
     "INSERT INTO daily_challenge (day_key, snapshot_id, club_json) VALUES (?, ?, ?) " +
     "ON CONFLICT (day_key) DO NOTHING RETURNING *"

@@ -7,6 +7,7 @@ function indexClubs(roster) {
 
 const originalClubs = indexClubs(clubData);
 const practiceClubs = indexClubs(practiceClubData);
+const practiceClubIds = JSON.stringify([...practiceClubs.keys()]);
 const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
 });
@@ -62,14 +63,25 @@ async function latest(db, user, day) {
   ).bind(user.id, day).first();
 }
 
+async function drawUnrankedClub(db, user, previousClub) {
+  const draw = await db.prepare(
+    "WITH last AS (SELECT COALESCE(MAX(draw_order), 0) AS draw_order FROM unranked_draw WHERE user_id = ?) " +
+    "INSERT INTO unranked_draw (user_id, club_id, draw_count, draw_order) " +
+    "SELECT ?, pool.value, 1, last.draw_order + 1 " +
+    "FROM json_each(?) AS pool CROSS JOIN last " +
+    "LEFT JOIN unranked_draw AS past ON past.user_id = ? AND past.club_id = pool.value " +
+    "ORDER BY COALESCE(past.draw_count, 0), COALESCE(past.draw_order = last.draw_order, 0), pool.value = ?, random() LIMIT 1 " +
+    "ON CONFLICT (user_id, club_id) DO UPDATE SET draw_count = unranked_draw.draw_count + 1, draw_order = excluded.draw_order " +
+    "RETURNING club_id"
+  ).bind(user.id, user.id, practiceClubIds, user.id, previousClub ?? "").first();
+  return practiceClubData.find(club => club.id === draw.club_id);
+}
+
 async function start(db, user, day, challenge, nickname = "Player") {
   const previous = await latest(db, user, day);
   if (day && previous) return previous;
 
-  const pool = practiceClubData.filter(club => club.id !== previous?.club_id);
-  const draw = new Uint32Array(1);
-  crypto.getRandomValues(draw);
-  const club = challenge ? JSON.parse(challenge.club_json) : pool[draw[0] % pool.length];
+  const club = challenge ? JSON.parse(challenge.club_json) : await drawUnrankedClub(db, user, previous?.club_id);
   if (!challenge) await saveUnrankedRoster(db, club);
   const id = crypto.randomUUID();
   await db.prepare(
@@ -82,8 +94,7 @@ async function start(db, user, day, challenge, nickname = "Player") {
 
 async function startUnranked(db, user, key) {
   const previous = await latest(db, user, key);
-  const pool = practiceClubData.filter(club => club.id !== previous?.club_id);
-  const club = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];
+  const club = await drawUnrankedClub(db, user, previous?.club_id);
   await saveUnrankedRoster(db, club);
   const state = key === versusKey ? newVersus() : newLeg(quickStartingScore);
   return db.prepare(

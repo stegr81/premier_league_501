@@ -6,6 +6,7 @@
     {"idx": 1, "version": "6", "when": 1796385600000, "tag": "0001_beta", "breakpoints": true},
     {"idx": 2, "version": "6", "when": 1796745600000, "tag": "0002_friend_challenge", "breakpoints": true},
     {"idx": 3, "version": "6", "when": 1796747400000, "tag": "0003_google_session", "breakpoints": true},
-    {"idx": 4, "version": "6", "when": 1796990400000, "tag": "0004_google_activity", "breakpoints": true}
+    {"idx": 4, "version": "6", "when": 1796990400000, "tag": "0004_google_activity", "breakpoints": true},
+    {"idx": 5, "version": "6", "when": 1796994000000, "tag": "0005_unranked_draw", "breakpoints": true}
   ]
 }
