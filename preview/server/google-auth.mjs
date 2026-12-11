@@ -2,6 +2,9 @@ const googleAuthPath = "/api/auth/google";
 const googleFlowCookie = "__Host-pl501_google_flow";
 const googleSessionCookie = "__Host-pl501_google_session";
 const googleSessionLifetime = 30 * 24 * 60 * 60;
+const activityUpdateInterval = 24 * 60 * 60 * 1000;
+// Allow for the daily activity write interval before counting 365 full days of inactivity.
+const inactiveAccountAge = 366 * activityUpdateInterval;
 const googleCookiePart = "[A-Za-z0-9_-]{43}";
 const googleEncoder = new TextEncoder();
 
@@ -101,7 +104,9 @@ async function finishGoogleSignIn(request, env, url) {
       // Only accept ID tokens delivered directly by Google's HTTPS token endpoint.
       subject = googleSubject((await token.json()).id_token, env.GOOGLE_CLIENT_ID, nonce);
     }
+    if (token.status === 401 || token.status >= 500) console.error("Google token exchange failed", token.status);
   } catch {
+    console.error("Google token exchange unavailable");
     return googleRedirect("/?google=unavailable", clear);
   }
   if (!subject) return googleRedirect("/?google=failed", clear);
@@ -109,11 +114,13 @@ async function finishGoogleSignIn(request, env, url) {
   const session = googleRandom();
   const old = googleCookie(request, googleSessionCookie, googleCookiePart);
   const now = Date.now();
+  const userId = "google:" + subject;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM google_session WHERE expires_at <= ? OR token_hash = ?")
       .bind(now, old ? await googleHash(old) : ""),
     env.DB.prepare("INSERT INTO google_session (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
-      .bind(await googleHash(session), "google:" + subject, now + googleSessionLifetime * 1000),
+      .bind(await googleHash(session), userId, now + googleSessionLifetime * 1000),
+    recordGoogleActivity(env.DB, userId, now),
   ]);
   return googleRedirect("/", clear, setGoogleCookie(googleSessionCookie, session, googleSessionLifetime));
 }
@@ -122,9 +129,36 @@ async function googleAccount(request, env) {
   if (!googleConfigured(env)) return null;
   const session = googleCookie(request, googleSessionCookie, googleCookiePart);
   if (!session) return null;
-  const row = await env.DB.prepare("SELECT user_id FROM google_session WHERE token_hash = ? AND expires_at > ?")
-    .bind(await googleHash(session), Date.now()).first();
-  return row?.user_id ?? null;
+  const now = Date.now();
+  const row = await env.DB.prepare(
+    "SELECT google_session.user_id, google_activity.last_active_at FROM google_session " +
+    "LEFT JOIN google_activity ON google_activity.user_id = google_session.user_id " +
+    "WHERE token_hash = ? AND expires_at > ?"
+  ).bind(await googleHash(session), now).first();
+  if (!row) return null;
+  if (row.last_active_at === null || now - row.last_active_at >= activityUpdateInterval) {
+    await recordGoogleActivity(env.DB, row.user_id, now).run();
+  }
+  return row.user_id;
+}
+
+function recordGoogleActivity(db, userId, now) {
+  return db.prepare(
+    "INSERT INTO google_activity (user_id, last_active_at) VALUES (?, ?) " +
+    "ON CONFLICT (user_id) DO UPDATE SET last_active_at = MAX(last_active_at, excluded.last_active_at)"
+  ).bind(userId, now);
+}
+
+async function deleteInactiveGoogleAccounts(db, now) {
+  const cutoff = now - inactiveAccountAge;
+  const expired = "SELECT user_id FROM google_activity WHERE last_active_at <= ? ORDER BY last_active_at, user_id LIMIT 100";
+  await db.batch([
+    db.prepare("DELETE FROM appearance_report WHERE leg_id IN (SELECT id FROM leg WHERE user_id IN (" + expired + "))").bind(cutoff),
+    db.prepare("DELETE FROM leg WHERE user_id IN (" + expired + ")").bind(cutoff),
+    db.prepare("DELETE FROM google_session WHERE expires_at <= ? OR user_id IN (" + expired + ")").bind(now, cutoff),
+    db.prepare("DELETE FROM api_rate_window WHERE subject IN (SELECT 'player:' || user_id FROM (" + expired + "))").bind(cutoff),
+    db.prepare("DELETE FROM google_activity WHERE user_id IN (" + expired + ")").bind(cutoff),
+  ]);
 }
 
 async function googleSignOut(request, env, url) {

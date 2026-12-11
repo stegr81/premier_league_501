@@ -309,6 +309,10 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
 }
 
 .game-footer{flex-wrap:wrap}
+.privacy-notice{max-width:70ch;margin:24px auto;padding:clamp(16px,4vw,28px);line-height:1.6;overflow-wrap:anywhere}
+.privacy-notice h1{margin:0 0 10px;font:400 clamp(1.4rem,4vw,2rem)/1.2 var(--pixel)}
+.privacy-notice h2{margin:20px 0 6px;font:400 1.15rem/1.25 var(--pixel)}
+.privacy-notice a{color:#ffd18d}
 #beer-tip[hidden]{display:none}
 .data-note{flex-basis:100%;text-align:right}
 .data-note summary{cursor:pointer;color:#ffd18d;text-decoration:underline;text-underline-offset:3px}

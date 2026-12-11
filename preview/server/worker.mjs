@@ -237,6 +237,9 @@ async function api(request, env, path) {
 }
 
 export default {
+  async scheduled(controller, env) {
+    await deleteInactiveGoogleAccounts(env.DB, controller.scheduledTime);
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/")) {
@@ -246,7 +249,7 @@ export default {
         return json({ error: "The scoreboard is temporarily unavailable. Try again." }, 503);
       }
     }
-    const asset = assets[path === "/" ? "/index.html" : path];
+    const asset = assets[path === "/" ? "/index.html" : path === "/privacy" ? "/privacy.html" : path];
     if (!asset || !["GET", "HEAD"].includes(request.method)) return new Response("Not found", { status: 404 });
     const bytes = request.method === "HEAD" ? null : Uint8Array.from(atob(asset.data), code => code.charCodeAt(0));
     return new Response(bytes, {
