@@ -181,6 +181,9 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
 #checkout-seat{background:#271c2e;color:#ffe7b3;padding:5px 8px;border:1px solid #a77277}
 #checkout-players:empty{display:none}
 #friend-status{white-space:pre-line}
+#recent-challenge{margin-bottom:13px;min-height:44px;text-decoration:none}
+#recent-challenge[hidden]{display:none}
+#invite-note{margin:8px 0 0}
 .fixture[hidden],.game[hidden]{display:none}
 .mode-picker button[aria-pressed="true"]{color:#ffe7b3;border-color:#ddad6e;background:#503023}
 .versus-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}

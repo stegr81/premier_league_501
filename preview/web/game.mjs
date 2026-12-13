@@ -76,6 +76,7 @@ const shareText = document.querySelector("#share-text");
 const shareStatus = document.querySelector("#share-status");
 const sendShare = document.querySelector("#send-share");
 const openInvite = document.querySelector("#open-invite");
+const inviteNote = document.querySelector("#invite-note");
 const checkoutDialog = document.querySelector("#checkout-dialog");
 const checkoutStatus = document.querySelector("#checkout-status");
 const checkoutPlayers = document.querySelector("#checkout-players");
@@ -84,12 +85,17 @@ const friendPanel = document.querySelector("#friend-challenge");
 const friendStatus = document.querySelector("#friend-status");
 const acceptChallenge = document.querySelector("#accept-challenge");
 const refreshChallenge = document.querySelector("#refresh-challenge");
+const resendChallenge = document.querySelector("#resend-challenge");
+const leaveChallenge = document.querySelector("#leave-challenge");
+const recentChallenge = document.querySelector("#recent-challenge");
 const snapshotFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const formatSnapshot = date => snapshotFormatter.format(new Date(date + "T00:00:00Z"));
 const initialStatus = status.textContent;
 const defaultNote = note.textContent;
 const modeHashes = { daily: "", leg: "#practice", quick: "#quick-301", versus: "#two-player" };
-const challengeId = /^#challenge=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(location.hash)?.[1];
+const challengeHash = /^#challenge=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
+const challengeId = challengeHash.exec(location.hash)?.[1];
+const recentChallengeKey = "pl501-latest-invite";
 let mode = challengeId ? "challenges" : Object.keys(modeHashes).find(key => modeHashes[key] === location.hash) ?? "daily";
 let friendGame = null;
 let session = null;
@@ -364,6 +370,8 @@ function renderControls() {
   inviteButton.hidden = mode !== "leg" && mode !== "quick";
   acceptChallenge.disabled = busy;
   refreshChallenge.disabled = busy;
+  leaveChallenge.disabled = busy;
+  recentChallenge.hidden = mode === "challenges" || !recentChallenge.hasAttribute("href");
   for (const [name, button] of [["daily", dailyButton], ["leg", soloButton], ["quick", quickButton], ["versus", versusButton]]) {
     button.disabled = !session || (name !== mode && busy);
     button.setAttribute("aria-pressed", String(name === mode));
@@ -413,8 +421,13 @@ function scoreLine(result) {
 
 function applyFriendGame(data) {
   friendGame = data;
+  if (data.isHost) rememberChallenge(challengeId);
   acceptChallenge.hidden = data.isHost || Boolean(data.game);
   refreshChallenge.hidden = Boolean(data.results) || (!data.isHost && !data.game?.leg.outcome);
+  refreshChallenge.textContent = data.accepted ? "Check result" : "Check status";
+  resendChallenge.hidden = !data.isHost || data.accepted;
+  leaveChallenge.hidden = !data.isHost && !data.results;
+  leaveChallenge.textContent = data.startingScore === quickStartingScore ? "Back to Quick 301" : "Back to Practice";
   if (data.game) applySnapshot(data.game);
   else resetBoard(boardTitle());
   if (data.results) {
@@ -423,13 +436,13 @@ function applyFriendGame(data) {
       return (you ? "You" : "Your friend") + " — " + scoreLine(result);
     }).join("\n");
   } else if (data.isHost) {
-    friendStatus.textContent = data.accepted ? "Your friend has started. Check back once they finish." :
-      "Waiting for your friend to accept this " + data.startingScore + " challenge.";
+    friendStatus.textContent = data.accepted ? "Your friend has started. You can keep playing and check back for their score." :
+      "Your " + data.startingScore + " leg is saved. Share the link and your friend can play whenever they’re ready.";
   } else if (data.game?.leg.outcome) {
     friendStatus.textContent = "Your leg is saved. Check back for the result.";
   } else {
     friendStatus.textContent = data.game ? "Your friend played the same club and appearance data." :
-      "Your friend has set you a " + data.startingScore + " challenge. Accept to reveal the club.";
+      "Your friend has set you a " + data.startingScore + " challenge. Accept to reveal the club and play without signing in.";
   }
 }
 
@@ -438,6 +451,20 @@ acceptChallenge.addEventListener("click", async () => {
   if (snapshot) input.focus();
 });
 refreshChallenge.addEventListener("click", () => void drawClub(true));
+resendChallenge.addEventListener("click", () => shareChallenge(challengeId, friendGame.startingScore));
+leaveChallenge.addEventListener("click", () => setMode(friendGame.startingScore === quickStartingScore ? "quick" : "leg"));
+
+function rememberChallenge(id) {
+  const hash = "#challenge=" + id;
+  recentChallenge.href = "/" + hash;
+  try { localStorage.setItem(recentChallengeKey, hash); } catch {}
+  renderControls();
+}
+
+function shareChallenge(id, score) {
+  showShare("Challenge a friend", "Can you beat me at Premier League " + score + "?",
+    new URL("/#challenge=" + id, location.origin).href);
+}
 
 function showShare(title, message = "", url = "") {
   document.querySelector("#share-title").textContent = title;
@@ -447,6 +474,7 @@ function showShare(title, message = "", url = "") {
   shareText.hidden = !message;
   sendShare.hidden = !navigator.share || !message;
   openInvite.hidden = title !== "Challenge a friend" || !url;
+  inviteNote.hidden = openInvite.hidden;
   if (url) openInvite.href = url;
   if (!shareDialog.open) shareDialog.showModal();
 }
@@ -465,13 +493,14 @@ shareButton.addEventListener("click", () => {
 
 inviteButton.addEventListener("click", async () => {
   const title = "Challenge a friend";
+  const { id: legId, startingScore: score } = snapshot;
   showShare(title);
   shareStatus.textContent = "Creating your challenge…";
   try {
-    const { id } = await request("/api/challenges", { id: snapshot.id });
+    const { id } = await request("/api/challenges", { id: legId });
+    rememberChallenge(id);
     if (shareDialog.open && document.querySelector("#share-title").textContent === title) {
-      showShare(title, "Can you beat me at Premier League " + snapshot.startingScore + "?",
-        new URL("/#challenge=" + id, location.origin).href);
+      shareChallenge(id, score);
     }
   } catch (error) {
     if (shareDialog.open) shareStatus.textContent = error.message;
@@ -811,6 +840,10 @@ rules.addEventListener("click", event => {
 });
 
 async function initialize() {
+  try {
+    const saved = localStorage.getItem(recentChallengeKey);
+    if (saved && challengeHash.test(saved)) recentChallenge.href = "/" + saved;
+  } catch {}
   resetBoard(boardTitle());
   friendPanel.hidden = mode !== "challenges";
   const url = new URL(location.href);
@@ -847,7 +880,12 @@ void initialize();
 window.addEventListener("hashchange", () => location.reload());
 
 document.addEventListener("visibilitychange", async () => {
-  if (document.hidden || busy || mode !== "daily" || !session) return;
+  if (document.hidden || busy || !session) return;
+  if (mode === "challenges" && friendGame?.isHost && !friendGame.results) {
+    await drawClub(true);
+    return;
+  }
+  if (mode !== "daily") return;
   const oldDay = session.day;
   try {
     const current = await request("/api/session");

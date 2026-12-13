@@ -35,6 +35,7 @@
       <button class="quiet" id="quick-mode" type="button" aria-pressed="false">Quick 301</button>
       <button class="quiet" id="versus-mode" type="button" aria-pressed="false">Two player</button>
     </div>
+    <a class="quiet" id="recent-challenge" hidden>Your latest challenge</a>
 
     <section class="daily-start" id="daily-start" aria-labelledby="daily-entry-title" hidden>
       <h1 id="daily-entry-title">Daily Leg</h1>
@@ -61,8 +62,12 @@
 
     <section class="daily-start" id="friend-challenge" aria-label="Friend challenge" hidden>
       <p id="friend-status" role="status"></p>
-      <button class="quiet" id="accept-challenge" type="button" hidden>Accept challenge</button>
-      <button class="quiet" id="refresh-challenge" type="button" hidden>Check result</button>
+      <div class="daily-entry-actions">
+        <button class="quiet" id="accept-challenge" type="button" hidden>Accept challenge</button>
+        <button class="quiet" id="refresh-challenge" type="button" hidden>Check status</button>
+        <button class="quiet" id="resend-challenge" type="button" hidden>Share invite</button>
+        <button class="quiet" id="leave-challenge" type="button" hidden>Back to Practice</button>
+      </div>
     </section>
 
     <div class="game">
@@ -167,10 +172,11 @@
       <form method="dialog"><button class="quiet" type="submit">Close</button></form>
     </div>
     <textarea id="share-text" aria-labelledby="share-title" readonly rows="5"></textarea>
+    <p id="invite-note" hidden>Your friend can play later. Use Your latest challenge to compare scores when they finish.</p>
     <div class="result-actions">
       <button class="quiet" id="copy-share" type="button">Copy</button>
       <button class="quiet" id="send-share" type="button" hidden>Share</button>
-      <a class="quiet" id="open-invite" target="_blank" rel="noopener" hidden>Open challenge</a>
+      <a class="quiet" id="open-invite" target="_blank" rel="noopener" hidden>View challenge status</a>
     </div>
     <p id="share-status" role="status"></p>
   </dialog>
