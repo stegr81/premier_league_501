@@ -141,18 +141,21 @@
       </table>
     </section>
     <footer class="game-footer">
-      <span>Competitive first-team appearances from 1992/93</span>
-      <span id="data-snapshot" hidden>Data snapshot · <time id="snapshot-date"></time></span>
-      <span id="leg-snapshot" hidden>This leg uses the <time id="leg-snapshot-date"></time> snapshot</span>
-      <a class="quiet" id="beer-tip" target="_blank" rel="noopener noreferrer" hidden>Buy us a beer</a>
-      <a class="quiet" href="/privacy">Privacy &amp; support</a>
-      <details class="data-note">
-        <summary>About the data</summary>
+      <div class="footer-actions">
+        <a class="quiet" id="beer-tip" target="_blank" rel="noopener noreferrer" hidden>Buy us a beer</a>
+        <button class="quiet" id="data-toggle" type="button" aria-expanded="false" aria-controls="data-note">Data</button>
+        <a class="quiet" href="/privacy" aria-label="Privacy and support">Privacy</a>
+      </div>
+      <div class="data-note" id="data-note" hidden>
         <p>The game draws from the 20 clubs in this season’s Premier League. The Daily Leg uses the same club and appearance totals for everyone that day. A player’s competitive first-team appearances for the club count from 1992/93, including lower divisions and cups.</p>
         <p>We update appearance totals only after a full Premier League fixture week has finished. Cup appearances are included in the same update.</p>
         <p id="league-coverage" hidden>Premier League results are included through <time id="league-coverage-date"></time>.</p>
         <p>We cross-check appearance totals across several sources. We label clubs with incomplete historical coverage as provisional. Players may be missing and totals may be lower than club records. Other errors can occur. You can report a suspected error from the blackboard.</p>
-      </details>
+      </div>
+      <div class="footer-snapshots">
+        <span id="data-snapshot" hidden>Data snapshot · <time id="snapshot-date"></time></span>
+        <span id="leg-snapshot" hidden>This leg uses the <time id="leg-snapshot-date"></time> snapshot</span>
+      </div>
     </footer>
   </main>
 

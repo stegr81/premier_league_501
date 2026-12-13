@@ -66,6 +66,8 @@ const reportNote = document.querySelector("#report-note");
 const reportStatus = document.querySelector("#report-status");
 const reportSubmit = document.querySelector("#submit-report");
 const beerTip = document.querySelector("#beer-tip");
+const dataToggle = document.querySelector("#data-toggle");
+const dataNote = document.querySelector("#data-note");
 const resultActions = document.querySelector("#result-actions");
 const inviteButton = document.querySelector("#invite-friend");
 const shareButton = document.querySelector("#share-score");
@@ -792,6 +794,11 @@ googleSignOutButton.addEventListener("click", async () => {
     renderControls();
     googleSignOutStatus.textContent = error.message;
   }
+});
+
+dataToggle.addEventListener("click", () => {
+  dataNote.hidden = !dataNote.hidden;
+  dataToggle.setAttribute("aria-expanded", String(!dataNote.hidden));
 });
 
 document.querySelector("#show-rules").addEventListener("click", () => rules.showModal());

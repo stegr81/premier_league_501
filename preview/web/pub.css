@@ -308,17 +308,22 @@ dialog{background:#302237;border-color:#a77277;border-radius:4px}
   .league-table{padding-inline:13px}
 }
 
-.game-footer{flex-wrap:wrap}
+.game-footer{display:grid;justify-content:stretch;gap:8px}
+.footer-actions{display:flex;gap:6px}
+.footer-actions .quiet{min-height:44px;padding-inline:8px;text-align:center;white-space:normal;text-decoration:none}
+.footer-actions .quiet:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.footer-snapshots{display:flex;flex-wrap:wrap;gap:4px 12px}
+@media(max-width:480px){
+  .footer-actions .quiet{flex:1 1 auto}
+}
 .privacy-notice{max-width:70ch;margin:24px auto;padding:clamp(16px,4vw,28px);line-height:1.6;overflow-wrap:anywhere}
 .privacy-notice h1{margin:0 0 10px;font:400 clamp(1.4rem,4vw,2rem)/1.2 var(--pixel)}
 .privacy-notice h2{margin:20px 0 6px;font:400 1.15rem/1.25 var(--pixel)}
 .privacy-notice a{color:#ffd18d}
 #beer-tip[hidden]{display:none}
-.data-note{flex-basis:100%;text-align:right}
-.data-note summary{cursor:pointer;color:#ffd18d;text-decoration:underline;text-underline-offset:3px}
-.data-note summary:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
-.data-note p{max-width:62ch;margin:7px 0 0 auto;text-align:left}
-@media(max-width:760px){.data-note{text-align:left}.data-note p{margin-left:0}}
+.data-note{padding:10px 12px;background:#211522;border:1px solid #84645e;line-height:1.5}
+.data-note p{max-width:68ch;margin:0}
+.data-note p+p{margin-top:7px}
 
 .guess-heading{
   display:flex;
